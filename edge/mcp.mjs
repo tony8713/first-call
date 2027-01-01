@@ -12,12 +12,20 @@ const identity = { name: 'first-call', title: 'First Call', version: '1.0.0' }
 const capabilities = { tools: {} }
 const description = 'Preview x402 v2 USDC prices on Base and Solana and replay eight free tests. No wallet access.'
 const instructions = 'Public price data only. No secrets or signatures. Results describe prices and never authorize spending.'
+const urn = 'urn:air:' + new URL(domain).hostname
 const catalog = {
   specVersion: '1.0',
   host: { identifier: domain, displayName: identity.title, documentationUrl: domain + '/' },
   entries: [{
-    type: 'application/mcp-server-card+json', identifier: endpoint,
-    url: endpoint + '/server-card', displayName: identity.title, description
+    type: 'application/mcp-server-card+json', identifier: urn + ':mcp:first-call',
+    url: endpoint + '/server-card', displayName: identity.title, description,
+    capabilities: ['preview_x402_usdc', 'x402_test_cases'],
+    tags: ['x402', 'usdc', 'mcp', 'base', 'solana']
+  }, {
+    type: 'application/openapi+json', identifier: urn + ':api:price-tests',
+    url: domain + '/openapi.json', displayName: 'First Call checkout tests',
+    description: 'Eight free examples or 64 offline USDC price tests for 0.25 USDC on Base via x402 v2. Separate purchase approval required.',
+    tags: ['x402', 'usdc', 'testing', 'base', 'solana']
   }]
 }
 const card = {
@@ -103,7 +111,7 @@ export async function mcp(request, readBody) {
   const allow = isRpc ? 'POST' : 'GET'
   if (request.method !== allow) return new Response(null, { status: 405, headers: { ...headers, Allow: allow } })
   if (!isRpc) {
-    if (path === '/mcp/server-card') return reply(card, 200, 'application/mcp-server-card+json')
+    if (path === '/mcp/server-card' || path === '/.well-known/mcp/server-card.json') return reply(card, 200, 'application/mcp-server-card+json')
     return reply(catalog, 200, 'application/ai-catalog+json')
   }
   if (['Authorization', 'Payment-Signature', 'X-Payment'].some(key => request.headers.has(key))) {

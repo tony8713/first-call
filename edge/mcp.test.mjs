@@ -37,11 +37,18 @@ async function rpc(method, params = {}, options = {}) {
 test('the public catalog points to the same server as both MCP handshakes', async () => {
   const catalog = await run('/.well-known/ai-catalog.json')
   assert.equal(catalog.headers.get('Content-Type'), 'application/ai-catalog+json')
-  const [entry] = (await catalog.json()).entries
+  const descriptor = await catalog.json()
+  assert.deepEqual(await (await run('/.well-known/ard.json')).json(), descriptor)
+  const [entry, api] = descriptor.entries
+  assert.equal(entry.identifier, 'urn:air:first-call-api-tony.worker.beacon.host:mcp:first-call')
+  assert.equal(api.identifier, 'urn:air:first-call-api-tony.worker.beacon.host:api:price-tests')
+  assert.equal(api.type, 'application/openapi+json')
+  assert.equal(api.url, origin + '/openapi.json')
   assert.equal(entry.url, origin + '/mcp/server-card')
   const response = await run('/mcp/server-card')
   assert.equal(response.headers.get('Content-Type'), entry.type)
   const card = await response.json()
+  assert.deepEqual(await (await run('/.well-known/mcp/server-card.json')).json(), card)
   assert.equal(card.remotes[0].url, origin + route)
   assert.equal(card.remotes[0].type, 'streamable-http')
   const discover = (await rpc('server/discover', {}, { modern: true, id: 'catalog' })).result

@@ -184,7 +184,10 @@ export default {
     const path = url.pathname
     const now = Date.now()
     if (url.search) return error('Use a JSON body and keep credentials out of URLs.')
-    if (['/mcp', '/mcp/server-card', '/.well-known/ai-catalog.json'].includes(path)) return mcp(request, jsonBody)
+    if (['/mcp', '/mcp/server-card', '/.well-known/mcp/server-card.json',
+      '/.well-known/ai-catalog.json', '/.well-known/ard.json'].includes(path)) {
+      return mcp(request, jsonBody)
+    }
     if (path === '/api/check') return check(request)
     if ((path === '/' || path === '/offer.json') && request.method === 'GET') return respond(instructions(env, now))
     if (!env.DB) return error('Ordering unavailable. Do not pay.', 503)
