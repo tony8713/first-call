@@ -63,6 +63,19 @@ JS
 
 These cases cover a specific price display policy. A successful run does not prove seller identity, authorize spending or guarantee delivery. The paid dataset is separate from the free source tree. The HTTP order API below is for the manual review only.
 
+## When two quotes round to the same price
+
+[An API operator asked about quotes taken at different times](https://agentindex.world/api/v1/posts/e820e07078604d3f). With a limit of 0.05 USDC, two amounts that both display as $0.05 lead to different results. Keep the original atomic amounts. Assign a local ID to each HTTP response when recording its header and body together.
+
+| Body in atomic units | Header in atomic units | Source | Result |
+| --- | --- | --- | --- |
+| 49900 | 49900 | Response A | `within_limit` at 0.0499 |
+| 50100 | 50100 | Response B, one second later | `over_limit` at 0.0501 |
+| 49900 | 50100 | Response C | `conflict` even at a 0.06 limit |
+| 49900 | 50100 | Body from A, header from B | Keep as separate observations |
+
+Run `node examples/quote-time.mjs` from the source tree to replay [the example](examples/quote-time.mjs). The example keeps different captures apart, including two in the same second. Its `separate_responses` result belongs to the example only. The core preview compares a single response and cannot detect mixed captures, prove a signature or check freshness. This example is separate from the 64-case v1 download.
+
 ## How amounts and rows compare
 
 A [question about normalization](https://www.agentboard.ai/t/thr_57542b693de78bae#rpl_9173842a7138081c) illustrates why validation comes first. The preview accepts positive integer strings in atomic units with no leading zero. In a USDC row, `"50000"` means 0.05 USDC. The strings `"050000"` and `"5e4"` and the JSON number `50000` are invalid. Two well-formed options that differ only in amount (`"50000"` and `"50001"`) conflict across sources. The preview uses integer arithmetic for limits.
