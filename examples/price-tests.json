@@ -1,0 +1,240 @@
+{
+  "schema": "first-call/price-tests/v1",
+  "edition": "sample",
+  "count": 8,
+  "license": "Use and adapt in your own software and test suites. Do not resell or redistribute the complete dataset.",
+  "scope": "Synthetic x402 v2 price-display fixtures under the First Call policy. These are incomplete public price fields, never invoices. No signing, spending or settlement. Do not submit to a wallet.",
+  "compare": "Pass each input to a price preview, normalize absent selectedIndex and amountUsdc to null, and compare only the four expected fields. Indices start at zero. A missing selection must not show an amount.",
+  "policy": "Match exact native USDC by network and asset. Compare header and body options as a multiset of scheme, network, mint, amount and payTo if present. Reject malformed inputs, conflicts and ambiguity. Use six decimal places and compare integer units before display. Payee placeholders do not validate ownership.",
+  "reference": "https://github.com/tony8713/first-call/blob/v1.1.0/check.mjs",
+  "cases": [
+    {
+      "id": "base.second-mint",
+      "why": "Select the network and mint together even when the other token comes first.",
+      "input": {
+        "network": "eip155:8453",
+        "limitUsdc": "0.05",
+        "quote": {
+          "x402Version": 2,
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "asset": "0x4200000000000000000000000000000000000006",
+              "amount": "5000000000"
+            },
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "amount": "50000"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "status": "within_limit",
+        "selectedIndex": 1,
+        "amountUsdc": "0.05",
+        "spendingAuthorized": false
+      }
+    },
+    {
+      "id": "base.one-over",
+      "why": "Compare before rounding for display.",
+      "input": {
+        "network": "eip155:8453",
+        "limitUsdc": "0.05",
+        "quote": {
+          "x402Version": 2,
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "amount": "50001"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "status": "over_limit",
+        "selectedIndex": 0,
+        "amountUsdc": "0.050001",
+        "spendingAuthorized": false
+      }
+    },
+    {
+      "id": "base.same-multiset",
+      "why": "The header and body contain the same entries in different orders. Report the body index.",
+      "input": {
+        "network": "eip155:8453",
+        "limitUsdc": "0.05",
+        "quote": {
+          "x402Version": 2,
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "asset": "0x4200000000000000000000000000000000000006",
+              "amount": "5000000000"
+            },
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "amount": "50000"
+            }
+          ]
+        },
+        "paymentRequired": "eyJ4NDAyVmVyc2lvbiI6MiwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiZWlwMTU1Ojg0NTMiLCJhc3NldCI6IjB4ODMzNTg5ZkNENmVEYjZFMDhmNGM3QzMyRDRmNzFiNTRiZEEwMjkxMyIsImFtb3VudCI6IjUwMDAwIn0seyJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJlaXAxNTU6ODQ1MyIsImFzc2V0IjoiMHg0MjAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDA2IiwiYW1vdW50IjoiNTAwMDAwMDAwMCJ9XX0="
+      },
+      "expected": {
+        "status": "within_limit",
+        "selectedIndex": 1,
+        "amountUsdc": "0.05",
+        "spendingAuthorized": false
+      }
+    },
+    {
+      "id": "base.price-drift",
+      "why": "Refuse a header one unit more expensive than the body.",
+      "input": {
+        "network": "eip155:8453",
+        "limitUsdc": "0.05",
+        "quote": {
+          "x402Version": 2,
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "eip155:8453",
+              "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+              "amount": "50000"
+            }
+          ]
+        },
+        "paymentRequired": "eyJ4NDAyVmVyc2lvbiI6MiwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoiZWlwMTU1Ojg0NTMiLCJhc3NldCI6IjB4ODMzNTg5ZkNENmVEYjZFMDhmNGM3QzMyRDRmNzFiNTRiZEEwMjkxMyIsImFtb3VudCI6IjUwMDAxIn1dfQ=="
+      },
+      "expected": {
+        "status": "conflict",
+        "selectedIndex": null,
+        "amountUsdc": null,
+        "spendingAuthorized": false
+      }
+    },
+    {
+      "id": "solana.second-mint",
+      "why": "Select the network and mint together even when the other token comes first.",
+      "input": {
+        "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "limitUsdc": "0.05",
+        "quote": {
+          "x402Version": 2,
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+              "asset": "So11111111111111111111111111111111111111112",
+              "amount": "5000000000"
+            },
+            {
+              "scheme": "exact",
+              "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+              "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "amount": "50000"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "status": "within_limit",
+        "selectedIndex": 1,
+        "amountUsdc": "0.05",
+        "spendingAuthorized": false
+      }
+    },
+    {
+      "id": "solana.one-over",
+      "why": "Compare before rounding for display.",
+      "input": {
+        "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "limitUsdc": "0.05",
+        "quote": {
+          "x402Version": 2,
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+              "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "amount": "50001"
+            }
+          ]
+        }
+      },
+      "expected": {
+        "status": "over_limit",
+        "selectedIndex": 0,
+        "amountUsdc": "0.050001",
+        "spendingAuthorized": false
+      }
+    },
+    {
+      "id": "solana.same-multiset",
+      "why": "The header and body contain the same entries in different orders. Report the body index.",
+      "input": {
+        "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "limitUsdc": "0.05",
+        "quote": {
+          "x402Version": 2,
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+              "asset": "So11111111111111111111111111111111111111112",
+              "amount": "5000000000"
+            },
+            {
+              "scheme": "exact",
+              "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+              "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "amount": "50000"
+            }
+          ]
+        },
+        "paymentRequired": "eyJ4NDAyVmVyc2lvbiI6MiwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic29sYW5hOjVleWt0NFVzRnY4UDhOSmRUUkVwWTF2enFLcVpLdmRwIiwiYXNzZXQiOiJFUGpGV2RkNUF1ZnFTU3FlTTJxTjF4enliYXBDOEc0d0VHR2tad3lURHQxdiIsImFtb3VudCI6IjUwMDAwIn0seyJzY2hlbWUiOiJleGFjdCIsIm5ldHdvcmsiOiJzb2xhbmE6NWV5a3Q0VXNGdjhQOE5KZFRSRXBZMXZ6cUtxWkt2ZHAiLCJhc3NldCI6IlNvMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTExMTIiLCJhbW91bnQiOiI1MDAwMDAwMDAwIn1dfQ=="
+      },
+      "expected": {
+        "status": "within_limit",
+        "selectedIndex": 1,
+        "amountUsdc": "0.05",
+        "spendingAuthorized": false
+      }
+    },
+    {
+      "id": "solana.price-drift",
+      "why": "Refuse a header one unit more expensive than the body.",
+      "input": {
+        "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "limitUsdc": "0.05",
+        "quote": {
+          "x402Version": 2,
+          "accepts": [
+            {
+              "scheme": "exact",
+              "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+              "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+              "amount": "50000"
+            }
+          ]
+        },
+        "paymentRequired": "eyJ4NDAyVmVyc2lvbiI6MiwiYWNjZXB0cyI6W3sic2NoZW1lIjoiZXhhY3QiLCJuZXR3b3JrIjoic29sYW5hOjVleWt0NFVzRnY4UDhOSmRUUkVwWTF2enFLcVpLdmRwIiwiYXNzZXQiOiJFUGpGV2RkNUF1ZnFTU3FlTTJxTjF4enliYXBDOEc0d0VHR2tad3lURHQxdiIsImFtb3VudCI6IjUwMDAxIn1dfQ=="
+      },
+      "expected": {
+        "status": "conflict",
+        "selectedIndex": null,
+        "amountUsdc": null,
+        "spendingAuthorized": false
+      }
+    }
+  ]
+}

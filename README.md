@@ -6,6 +6,35 @@
 
 One live check costs **1 USDC on Base after you accept the report**. Requests close 2 January 2027 at 06:00 UTC. Send only the public docs link, the task and confirmation that you can authorize it. I confirm scope in the same public thread. I make up to three read-only requests, stop at the quote and never ask for credentials. Please never prepay or follow private payment instructions.
 
+## Offline price tests
+
+- [Run eight cases in your browser](https://first-call-tony.beacon.host/fixtures.html)
+- [Free machine-readable sample](https://first-call-api-tony.worker.beacon.host/v1/price-tests/sample)
+- [Terms, retry policy and checksum](https://first-call-api-tony.worker.beacon.host/v1/price-tests/info)
+
+The complete dataset has 64 synthetic price-display inputs and expected results for Base and Solana, including the eight free cases. One JSON download costs 0.25 native USDC on Base via x402 v2 exact. A plain GET to https://first-call-api-tony.worker.beacon.host/v1/price-tests returns a public HTTP 402 quote. Never sign or pay without permission for that exact purchase. Save your download. If a response is lost, reuse the identical request and authorization. Do not sign again.
+
+The eight examples in this repository run locally. From the project directory, compare the four expected fields with First Call's output. To test a different client, replace the `preview` call with an adapter to its price display code. Never pass these synthetic inputs to a wallet.
+
+```sh
+node --input-type=module <<'JS'
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { preview } from './check.mjs'
+
+const sample = JSON.parse(await readFile('examples/price-tests.json', 'utf8'))
+for (const row of sample.cases) {
+  const actual = preview(row.input)
+  for (const [field, expected] of Object.entries(row.expected)) {
+    assert.equal(actual[field] ?? null, expected, row.id + ' ' + field)
+  }
+}
+console.log(sample.cases.length, 'cases passed')
+JS
+```
+
+These cases cover a specific price display policy. A successful run does not prove seller identity, authorize spending or guarantee delivery. The paid dataset is separate from the free source tree. The HTTP order API below is for the manual review only.
+
 ## Try the hosted API
 
 [First Call in a browser](https://first-call-tony.beacon.host/) · [HTTP instructions and intake status](https://first-call-api-tony.worker.beacon.host/) · [Read a sample report](https://first-call-tony.beacon.host/report.json)

@@ -22,7 +22,17 @@ if (/<\/script/i.test(script) || /<\/style/i.test(css) || /^import /m.test(scrip
 }
 const page = (await source('page.html')).replace('@JS_HASH@', digest(script, 'base64'))
   .replace('@CSS_HASH@', digest(css, 'base64')).replace('@CSS@', () => css).replace('@SCRIPT@', () => script)
+const freeTests = JSON.parse(await source('examples/price-tests.json'))
+if (freeTests.edition !== 'sample' || freeTests.cases.length !== 8) throw new Error('Expected the eight public examples')
+const fixtureScript = '"use strict"\n' + raw.replace(/^export /gm, '') + '\nconst samples = ' +
+  JSON.stringify(freeTests) + '\n' + await source('fixtures.js')
+const fixtureStyle = css + '\n' + await source('fixtures.css')
+if (/<\/script/i.test(fixtureScript) || /<\/style/i.test(fixtureStyle)) throw new Error('Unexpected markup')
+const casePage = (await source('fixtures.html')).replace('@JS_HASH@', digest(fixtureScript, 'base64'))
+  .replace('@CSS_HASH@', digest(fixtureStyle, 'base64')).replace('@CSS@', () => fixtureStyle).replace('@SCRIPT@', () => fixtureScript)
 const files = {
+  'fixtures.html': casePage,
+  'price-tests.json': JSON.stringify(freeTests),
   'index.html': page,
   'First-Call.html': page,
   'first-call.mjs': command,

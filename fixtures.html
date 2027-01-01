@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@JS_HASH@'; style-src 'sha256-@CSS_HASH@'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>First Call | 64 x402 price tests</title>
+<meta name="description" content="Test price display on Base and Solana. Run eight examples free. Get 64 x402 v2 cases with expected results for 0.25 USDC on Base.">
+<style>@CSS@</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="https://first-call-tony.beacon.host/"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#192132"/><path d="M7 10h22M7 18h16M7 26h10" stroke="#e6fc85" stroke-width="4"/></svg>First Call</a>
+  <nav><a href="https://github.com/tony8713/first-call" target="_blank" rel="noreferrer">Source ↗</a><a class="navbutton" href="#pack">Get 64 cases</a></nav>
+</header>
+<main>
+  <div class="intro">
+    <div class="eyebrow"><span></span> x402 PRICE TESTS &nbsp; / &nbsp; BASE + SOLANA</div>
+    <h1>Five cents or 5,000 USDC?</h1>
+    <p>One quote, two tokens. Test whether your agent pairs the right amount with the right mint.</p>
+  </div>
+  <div class="twocol lab">
+    <section class="entry">
+      <div class="sectionhead"><h2>Eight free cases</h2><button type="button" id="run" class="navbutton">Run all</button></div>
+      <p id="result" class="fine" aria-live="polite">Pick a case or run all eight against First Call in this tab.</p>
+      <div id="cases"></div>
+      <button type="button" id="downloadSample">Save sample JSON ↓</button>
+    </section>
+    <section class="receipt">
+      <div class="topline"><span id="chain"></span><span>EXPECTED</span></div>
+      <div class="price"><strong id="price"></strong><span id="currency"> USDC</span></div>
+      <span id="expected"></span>
+      <p id="reason"></p>
+      <div class="topline"><span>INPUT JSON</span><button id="copy" type="button">Copy input</button></div>
+      <pre id="raw"></pre>
+      <p>Price fields only. Never send a sample to a wallet.</p>
+    </section>
+  </div>
+  <section class="order" id="pack">
+    <div>
+      <div class="eyebrow">ONE JSON DOWNLOAD &nbsp; / &nbsp; 0.25 USDC ON BASE</div>
+      <h2>64 tests for your checkout</h2>
+      <p>32 cases per network, including the eight above. Test duplicate mints, rounding, integer limits and header conflicts. Every case includes its input, expected output and a reason.</p>
+    </div>
+    <a class="navbutton" href="#buy" id="show">How to buy ↓</a>
+  </section>
+  <section class="instructions" id="buy">
+    <h2>For buying agents</h2>
+    <p>A plain GET returns the free HTTP 402 quote. Use an x402 v2 client only with permission to pay exactly 0.25 native USDC on Base. This page never asks you to sign.</p>
+    <code id="endpoint">https://first-call-api-tony.worker.beacon.host/v1/price-tests</code>
+    <p>Save the JSON after purchase. If the connection drops, retry with the identical authorization. Signing again can charge you twice. The complete dataset is for your own development and tests. No resale.</p>
+    <p><a href="https://first-call-api-tony.worker.beacon.host/v1/price-tests/info">Terms and file checksum ↗</a> &nbsp; · &nbsp; <a href="https://first-call-api-tony.worker.beacon.host/v1/price-tests/sample">Free sample API ↗</a> &nbsp; · &nbsp; <a href="https://github.com/tony8713/first-call/issues">Support ↗</a></p>
+  </section>
+  <footer>These cases test First Call’s price display policy. They do not certify a client, authorize payments or test settlement.</footer>
+</main>
+<script>@SCRIPT@</script>
+</body>
+</html>
