@@ -1,0 +1,164 @@
+import { networks, preview } from '../check.mjs'
+import sample from '../examples/price-tests.json' with { type: 'json' }
+
+const domain = 'https://first-call-api-tony.worker.beacon.host'
+const endpoint = domain + '/mcp'
+const handout = domain + '/v1/price-tests'
+const current = '2026-07-28'
+const legacy = ['2025-11-25', '2025-06-18', '2025-03-26']
+const supported = [current, ...legacy]
+const namespace = 'io.modelcontextprotocol/'
+const identity = { name: 'first-call', title: 'First Call', version: '1.0.0' }
+const capabilities = { tools: {} }
+const description = 'Preview x402 v2 USDC prices on Base and Solana and replay eight free tests. No wallet access.'
+const instructions = 'Public price data only. No secrets or signatures. Results describe prices and never authorize spending.'
+const catalog = {
+  specVersion: '1.0',
+  host: { identifier: domain, displayName: identity.title, documentationUrl: domain + '/' },
+  entries: [{
+    type: 'application/mcp-server-card+json', identifier: endpoint,
+    url: endpoint + '/server-card', displayName: identity.title, description
+  }]
+}
+const card = {
+  $schema: 'https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json',
+  name: 'host.beacon.worker.first-call-api-tony/first-call',
+  title: identity.title, version: identity.version, description, websiteUrl: domain + '/',
+  repository: { url: 'https://github.com/tony8713/first-call', source: 'github' },
+  remotes: [{ type: 'streamable-http', url: endpoint, supportedProtocolVersions: supported }],
+  _meta: { 'com.pulsemcp/remotes': [{ url: endpoint, authentication: 'open', cost: 'free' }] }
+}
+const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+const tools = [
+  {
+    name: 'preview_x402_usdc',
+    title: 'Check a public USDC quote',
+    description: 'Compare a public x402 v2 quote, PAYMENT-REQUIRED or both from one HTTP response with a buyer-specified USDC limit. No URL fetching, purchase or authorization.',
+    inputSchema: {
+      type: 'object', additionalProperties: false, required: ['network', 'limitUsdc'],
+      properties: {
+        network: { type: 'string', enum: Object.keys(networks), description: 'Requested mainnet CAIP-2 identifier.' },
+        limitUsdc: { type: 'string', description: 'Decimal text with up to six fractional digits, such as 0.05.' },
+        quote: {
+          type: 'object', required: ['x402Version', 'accepts'],
+          properties: {
+            x402Version: { type: 'integer', const: 2 },
+            accepts: { type: 'array', items: { type: 'object' }, minItems: 1, maxItems: 64 }
+          },
+          description: 'Public v2 response body. Use positive atomic amounts as strings.'
+        },
+        paymentRequired: { type: 'string', maxLength: 65536, description: 'Public base64 PAYMENT-REQUIRED value only.' }
+      }
+    },
+    annotations
+  },
+  {
+    name: 'x402_test_cases',
+    title: 'Get free checkout tests',
+    description: 'Return eight synthetic USDC quotes and expected display outcomes for Base and Solana. Includes separate purchase information for the full dataset. Free call, no wallet or order.',
+    inputSchema: { type: 'object', properties: {}, additionalProperties: false },
+    annotations
+  }
+]
+const object = input => !!input && typeof input === 'object' && !Array.isArray(input)
+const noSpend = detail => ({ status: 'invalid', detail, spendingAuthorized: false })
+const fixtures = {
+  sample,
+  optionalDownload: {
+    count: 64, includesFreeCases: 8, priceUsdc: '0.25', network: 'eip155:8453',
+    terms: handout + '/info', coverage: 'https://first-call-tony.beacon.host/coverage.json',
+    quote: handout, method: 'GET', payment: 'Separate x402 v2 exact purchase with wallet owner approval only.',
+    sha256: '023fc27394909a8cedd23dbd6a9839abaa00a06f3c148ac039606dcf6b7f94b4'
+  },
+  spendingAuthorized: false
+}
+
+function runTool(name, args) {
+  if (!object(args)) return noSpend('Arguments must be a JSON object.')
+  if (name === 'preview_x402_usdc') return preview(args)
+  return Object.keys(args).length ? noSpend('Use empty arguments for the sample.') : fixtures
+}
+
+function headerName(raw) {
+  const encoded = /^=\?base64\?([A-Za-z0-9+/]+=*)\?=$/.exec(raw)
+  if (!encoded) return raw
+  try {
+    const bytes = Uint8Array.from(atob(encoded[1]), value => value.charCodeAt(0))
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes)
+  } catch {
+    return null
+  }
+}
+
+export async function mcp(request, readBody) {
+  const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }
+  const path = new URL(request.url).pathname
+  const isRpc = path === '/mcp'
+  const reply = (value, status = 200, type = 'application/json') =>
+    Response.json(value, { status, headers: { ...headers, 'Content-Type': type } })
+  const origin = request.headers.get('Origin')
+  if (origin !== null && origin !== domain && origin !== 'https://first-call-tony.beacon.host') {
+    return new Response(null, { status: 403, headers })
+  }
+  const allow = isRpc ? 'POST' : 'GET'
+  if (request.method !== allow) return new Response(null, { status: 405, headers: { ...headers, Allow: allow } })
+  if (!isRpc) {
+    if (path === '/mcp/server-card') return reply(card, 200, 'application/mcp-server-card+json')
+    return reply(catalog, 200, 'application/ai-catalog+json')
+  }
+  if (['Authorization', 'Payment-Signature', 'X-Payment'].some(key => request.headers.has(key))) {
+    return reply(noSpend(instructions), 400)
+  }
+  if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json' ||
+      request.headers.has('Content-Encoding')) return reply(noSpend('Use uncompressed JSON.'), 415)
+  const max = 98304
+  if (Number(request.headers.get('Content-Length')) > max) return reply(noSpend('Maximum request size is 96 KiB.'), 413)
+  const body = await readBody(request, max)
+  const validId = Number.isSafeInteger(body?.id) || (typeof body?.id === 'string' && body.id.length <= 128)
+  const id = validId ? body.id : null
+  const fail = (code, message, status = 400, data) =>
+    reply({ jsonrpc: '2.0', id, error: { code, message, data } }, status)
+  if (!body) return fail(-32700, 'Expected a single UTF-8 JSON object.')
+  const { method, params = {} } = body
+  if (body.jsonrpc !== '2.0' || typeof method !== 'string' || !method || !object(params) ||
+      (!validId && (Object.hasOwn(body, 'id') || !method.startsWith('notifications/')))) {
+    return fail(-32600, 'Invalid JSON-RPC request.')
+  }
+  const version = request.headers.get('MCP-Protocol-Version')
+  const declared = params._meta?.[namespace + 'protocolVersion']
+  const modern = declared !== undefined || version === current
+  const requested = declared ?? version
+  const mirror = request.headers.get('Mcp-Method')
+  const name = request.headers.get('Mcp-Name')
+  const expected = method === 'resources/read' ? params.uri : params.name
+  const named = ['tools/call', 'resources/read', 'prompts/get'].includes(method)
+  const mismatch = (modern && (version !== declared || !version)) ||
+    ((modern || mirror !== null) && mirror !== method) ||
+    ((modern && named || name !== null) && (!named || typeof expected !== 'string' || headerName(name) !== expected))
+  if (mismatch) return fail(-32020, 'Missing or mismatched MCP header.')
+  if (requested !== null && (modern ? requested !== current : !legacy.includes(requested))) {
+    return fail(-32022, 'Unsupported protocol version', 400, {
+      supported, requested: typeof requested === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(requested) ? requested : 'unknown'
+    })
+  }
+  if (modern && !object(params._meta?.[namespace + 'clientCapabilities'])) {
+    return fail(-32602, 'Missing client capabilities.')
+  }
+  if (!validId) return new Response(null, { status: 202, headers })
+  const done = result => reply({ jsonrpc: '2.0', id, result: modern ? {
+    resultType: 'complete', ...result, _meta: { [namespace + 'serverInfo']: identity }
+  } : result })
+  if (method === 'initialize' && !modern) {
+    const protocolVersion = legacy.includes(params.protocolVersion) ? params.protocolVersion : legacy[0]
+    return done({ protocolVersion, capabilities, serverInfo: identity, instructions })
+  }
+  const cache = modern ? { cacheScope: 'public', ttlMs: 300000 } : {}
+  if (method === 'server/discover' && modern) return done({ supportedVersions: supported, capabilities, instructions, ...cache })
+  if (method === 'ping') return done({})
+  if (method === 'tools/list') return done({ tools, ...cache })
+  if (method !== 'tools/call') return fail(-32601, 'Method not found', modern ? 404 : 200)
+  if (!tools.some(item => item.name === params.name)) return fail(-32602, 'Unknown tool.', 200)
+  const result = runTool(params.name, Object.hasOwn(params, 'arguments') ? params.arguments : {})
+  return done({ content: [{ type: 'text', text: JSON.stringify(result) }],
+    structuredContent: result, isError: result.status === 'invalid' })
+}

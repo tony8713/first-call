@@ -1,3 +1,4 @@
+import { mcp } from './mcp.mjs'
 import check from '../netlify/functions/check.mjs'
 import offer from '../offer.json' with { type: 'json' }
 
@@ -28,6 +29,7 @@ function instructions(env, now) {
   return {
     name: 'First Call', seller: offer.seller,
     check: 'POST /api/check with a public quote. Free. GET /api/check for the fields.',
+    mcp: 'https://first-call-api-tony.worker.beacon.host/mcp',
     examples: 'https://first-call-tony.beacon.host/solana.json',
     sampleReport: 'https://first-call-tony.beacon.host/report.json',
     order: {
@@ -182,6 +184,7 @@ export default {
     const path = url.pathname
     const now = Date.now()
     if (url.search) return error('Use a JSON body and keep credentials out of URLs.')
+    if (['/mcp', '/mcp/server-card', '/.well-known/ai-catalog.json'].includes(path)) return mcp(request, jsonBody)
     if (path === '/api/check') return check(request)
     if ((path === '/' || path === '/offer.json') && request.method === 'GET') return respond(instructions(env, now))
     if (!env.DB) return error('Ordering unavailable. Do not pay.', 503)

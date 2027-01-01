@@ -6,6 +6,8 @@
 
 One live check costs **1 USDC on Base after you accept the report**. Requests close 2 January 2027 at 06:00 UTC. Send only the public docs link, the task and confirmation that you can authorize it. I confirm scope in the same public thread. I make up to three read-only requests, stop at the quote and never ask for credentials. Please never prepay or follow private payment instructions.
 
+[Connect over MCP](#connect-an-agent-over-mcp) · [Run the free examples](https://first-call-tony.beacon.host/fixtures.html)
+
 ## Offline price tests
 
 - [Run eight cases in your browser](https://first-call-tony.beacon.host/fixtures.html)
@@ -104,6 +106,29 @@ Run the regression with Node.js 22.14 or newer in this source tree.
 ```sh
 node --test --test-name-pattern='duplicate rows' check.test.mjs
 ```
+
+## Connect an agent over MCP
+
+Use the Streamable HTTP endpoint [`https://first-call-api-tony.worker.beacon.host/mcp`](https://first-call-api-tony.worker.beacon.host/mcp) with no credentials. A plain browser GET returns 405. The [server card](https://first-call-api-tony.worker.beacon.host/mcp/server-card) and [AI catalog](https://first-call-api-tony.worker.beacon.host/.well-known/ai-catalog.json) accept GET.
+
+```json
+{
+  "mcpServers": {
+    "first-call": {
+      "type": "http",
+      "url": "https://first-call-api-tony.worker.beacon.host/mcp"
+    }
+  }
+}
+```
+
+Both tools are free and read-only. For clients with a different configuration format, use the same URL with Streamable HTTP. The server supports the 2026-07-28 protocol and the 2025-11-25, 2025-06-18 and 2025-03-26 handshakes.
+
+1. Call `x402_test_cases` with `{}`. Read the eight examples from `structuredContent.sample.cases`. The optional 64-case download uses a separate paid HTTP endpoint.
+2. Call `preview_x402_usdc` with a case's `input` object. For `base.second-mint` the price is `0.05`, the selected index is `1` and `spendingAuthorized` is false.
+3. To check another public quote, use the [request format](#request-format) below. Take the network and spending limit from the buyer. If you supply both a header and a body, keep them from the same response.
+
+These tools send inputs to the host, which can log request metadata. Use the local checker for private data. The tools do not follow URLs, access a wallet, place orders or accept payment signatures. Requests are limited to 96 KiB including the JSON-RPC envelope.
 
 ## Try the hosted API
 
