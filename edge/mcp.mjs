@@ -37,6 +37,27 @@ const card = {
   _meta: { 'com.pulsemcp/remotes': [{ url: endpoint, authentication: 'open', cost: 'free' }] }
 }
 const annotations = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false }
+const discovery = {
+  name: 'preview_discovery',
+  title: 'Check one route for agent visibility',
+  description: 'Model price, protocol and authentication hints for one public OpenAPI operation. Inspect routes[0] for warnings, causes and fixes. Remove secrets and private examples. No URL fetching or payment.',
+  inputSchema: {
+    type: 'object', additionalProperties: false, required: ['document'],
+    properties: {
+      document: {
+        type: 'object', required: ['openapi', 'info', 'paths'],
+        properties: {
+          openapi: { type: 'string', pattern: '^3[.][01][.][0-9]+$' },
+          info: { type: 'object', required: ['title', 'version'], properties: {
+            title: { type: 'string' }, version: { type: 'string' }
+          } },
+          paths: { type: 'object', description: 'Include exactly one inline operation with its pricing and applicable security declarations.' }
+        }
+      }
+    }
+  },
+  annotations
+}
 const tools = [
   {
     name: 'preview_x402_usdc',
@@ -81,8 +102,28 @@ const fixtures = {
   spendingAuthorized: false
 }
 
-function runTool(name, args) {
+function previewDiscovery(args, analyze) {
+  const invalid = noSpend('Provide one public OpenAPI 3.0 or 3.1 document with exactly one inline operation.')
+  if (!Object.hasOwn(args, 'document') || Object.keys(args).length !== 1 || !object(args.document)) return invalid
+  try {
+    const report = analyze(args.document)
+    if (report?.schema !== 'first-call/discovery/v1' || report.operations !== 1 ||
+        !Array.isArray(report.routes) || report.routes.length !== 1 || !object(report.routes[0]) ||
+        report.spendingAuthorized !== false) return invalid
+    const { schema, engine, operations, paid, visible, warnings, routes } = report
+    return {
+      schema, engine, operations, paid, visible, warnings, routes, spendingAuthorized: false,
+      sample: domain + '/v1/discovery-report/sample',
+      guide: 'https://first-call-tony.beacon.host/discovery.html'
+    }
+  } catch {
+    return invalid
+  }
+}
+
+function runTool(name, args, analyze) {
   if (!object(args)) return noSpend('Arguments must be a JSON object.')
+  if (name === discovery.name) return previewDiscovery(args, analyze)
   if (name === 'preview_x402_usdc') return preview(args)
   return Object.keys(args).length ? noSpend('Use empty arguments for the sample.') : fixtures
 }
@@ -98,7 +139,12 @@ function headerName(raw) {
   }
 }
 
-export async function mcp(request, readBody) {
+export async function mcp(request, readBody, analyze) {
+  const enabled = typeof analyze === 'function'
+  const available = enabled ? [...tools, discovery] : tools
+  const guidance = enabled
+    ? 'Use public price data and public single-operation OpenAPI documents only. No secrets or signatures. Results never authorize spending.'
+    : instructions
   const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }
   const path = new URL(request.url).pathname
   const isRpc = path === '/mcp'
@@ -111,11 +157,14 @@ export async function mcp(request, readBody) {
   const allow = isRpc ? 'POST' : 'GET'
   if (request.method !== allow) return new Response(null, { status: 405, headers: { ...headers, Allow: allow } })
   if (!isRpc) {
-    if (path === '/mcp/server-card' || path === '/.well-known/mcp/server-card.json') return reply(card, 200, 'application/mcp-server-card+json')
-    return reply(catalog, 200, 'application/ai-catalog+json')
+    const summary = description + ' Check agent visibility for one public OpenAPI operation.'
+    const [entry, api] = catalog.entries
+    const listing = enabled ? { ...entry, description: summary, capabilities: available.map(tool => tool.name) } : entry
+    if (path === '/mcp/server-card' || path === '/.well-known/mcp/server-card.json') return reply(enabled ? { ...card, description: summary } : card, 200, 'application/mcp-server-card+json')
+    return reply({ ...catalog, entries: [listing, api] }, 200, 'application/ai-catalog+json')
   }
   if (['Authorization', 'Payment-Signature', 'X-Payment'].some(key => request.headers.has(key))) {
-    return reply(noSpend(instructions), 400)
+    return reply(noSpend(guidance), 400)
   }
   if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json' ||
       request.headers.has('Content-Encoding')) return reply(noSpend('Use uncompressed JSON.'), 415)
@@ -158,15 +207,15 @@ export async function mcp(request, readBody) {
   } : result })
   if (method === 'initialize' && !modern) {
     const protocolVersion = legacy.includes(params.protocolVersion) ? params.protocolVersion : legacy[0]
-    return done({ protocolVersion, capabilities, serverInfo: identity, instructions })
+    return done({ protocolVersion, capabilities, serverInfo: identity, instructions: guidance })
   }
   const cache = modern ? { cacheScope: 'public', ttlMs: 300000 } : {}
-  if (method === 'server/discover' && modern) return done({ supportedVersions: supported, capabilities, instructions, ...cache })
+  if (method === 'server/discover' && modern) return done({ supportedVersions: supported, capabilities, instructions: guidance, ...cache })
   if (method === 'ping') return done({})
-  if (method === 'tools/list') return done({ tools, ...cache })
+  if (method === 'tools/list') return done({ tools: available, ...cache })
   if (method !== 'tools/call') return fail(-32601, 'Method not found', modern ? 404 : 200)
-  if (!tools.some(item => item.name === params.name)) return fail(-32602, 'Unknown tool.', 200)
-  const result = runTool(params.name, Object.hasOwn(params, 'arguments') ? params.arguments : {})
+  if (!available.some(item => item.name === params.name)) return fail(-32602, 'Unknown tool.', 200)
+  const result = runTool(params.name, Object.hasOwn(params, 'arguments') ? params.arguments : {}, analyze)
   return done({ content: [{ type: 'text', text: JSON.stringify(result) }],
     structuredContent: result, isError: result.status === 'invalid' })
 }

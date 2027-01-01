@@ -178,26 +178,30 @@ async function seller(request, env, key, now) {
   return write.meta.changes ? respond({ status: body.status }) : error('State changed.', 409)
 }
 
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url)
-    const path = url.pathname
-    const now = Date.now()
-    if (url.search) return error('Use a JSON body and keep credentials out of URLs.')
-    if (['/mcp', '/mcp/server-card', '/.well-known/mcp/server-card.json',
-      '/.well-known/ai-catalog.json', '/.well-known/ard.json'].includes(path)) {
-      return mcp(request, jsonBody)
-    }
-    if (path === '/api/check') return check(request)
-    if ((path === '/' || path === '/offer.json') && request.method === 'GET') return respond(instructions(env, now))
-    if (!env.DB) return error('Ordering unavailable. Do not pay.', 503)
-    const key = request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{1,128})$/)?.[1] || ''
-    try {
-      if (path === '/api/seller') return await seller(request, env, key, now)
-      if (/^\/api\/order(?:\/(accept|cancel|receipt))?$/.test(path)) return await buyer(request, env, path, key, now)
-      return error('See GET / for supported routes.', 404)
-    } catch {
-      return error('Status unavailable. Check again with the same key. Never repeat a transfer.', 503)
+export function createService(analyze) {
+  return {
+    async fetch(request, env) {
+      const url = new URL(request.url)
+      const path = url.pathname
+      const now = Date.now()
+      if (url.search) return error('Use a JSON body and keep credentials out of URLs.')
+      if (['/mcp', '/mcp/server-card', '/.well-known/mcp/server-card.json',
+        '/.well-known/ai-catalog.json', '/.well-known/ard.json'].includes(path)) {
+        return mcp(request, jsonBody, analyze)
+      }
+      if (path === '/api/check') return check(request)
+      if ((path === '/' || path === '/offer.json') && request.method === 'GET') return respond(instructions(env, now))
+      if (!env.DB) return error('Ordering unavailable. Do not pay.', 503)
+      const key = request.headers.get('Authorization')?.match(/^Bearer ([A-Za-z0-9_-]{1,128})$/)?.[1] || ''
+      try {
+        if (path === '/api/seller') return await seller(request, env, key, now)
+        if (/^\/api\/order(?:\/(accept|cancel|receipt))?$/.test(path)) return await buyer(request, env, path, key, now)
+        return error('See GET / for supported routes.', 404)
+      } catch {
+        return error('Status unavailable. Check again with the same key. Never repeat a transfer.', 503)
+      }
     }
   }
 }
+
+export default createService()

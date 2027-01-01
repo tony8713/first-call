@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import service from './worker.mjs'
+import service, { createService } from './worker.mjs'
 import sample from '../examples/price-tests.json' with { type: 'json' }
 
 const origin = 'https://first-call-api-tony.worker.beacon.host'
@@ -25,7 +25,7 @@ async function rpc(method, params = {}, options = {}) {
     outgoing['Mcp-Method'] = method
     if (params.name) outgoing['Mcp-Name'] = params.name
   }
-  const response = await run(route, { method: 'POST', headers: { ...outgoing, ...options.extra }, body: JSON.stringify(body) })
+  const response = await (options.run ?? run)(route, { method: 'POST', headers: { ...outgoing, ...options.extra }, body: JSON.stringify(body) })
   assert.equal(response.status, options.status ?? 200)
   assert.equal(response.headers.get('Cache-Control'), 'no-store')
   if (response.status === 202 || response.status === 403) return response.text()
@@ -126,4 +126,64 @@ test('modern request metadata, order boundaries and origin checks fail closed', 
   assert.equal(declared.status, 413)
   const malformed = await run(route, { method: 'POST', headers, body: '{' })
   assert.equal((await malformed.json()).error?.code, -32700)
+})
+
+const withAnalyzer = analyze => (path, init) =>
+  createService(analyze).fetch(new Request(origin + path, init), env)
+const name = 'preview_discovery'
+const document = {
+  openapi: '3.1.0', info: { title: 'News', version: '1' }, paths: { '/news': { get: {} } }
+}
+const report = {
+  schema: 'first-call/discovery/v1', operations: 1, paid: 0, visible: 0, warnings: ['L2_NO_PAID_ROUTES'],
+  routes: [{ path: '/news', method: 'GET', priceHint: null, protocols: [], fixes: [] }],
+  spendingAuthorized: false
+}
+
+test('single-route visibility is advertised and callable only with a local analyzer', async () => {
+  let received
+  const enabled = withAnalyzer(input => {
+    received = input
+    return report
+  })
+  for (const modern of [true, false]) {
+    const options = { modern, run: enabled }
+    const listed = (await rpc('tools/list', {}, options)).result.tools
+    assert.deepEqual(listed.slice(0, -1), (await rpc('tools/list', {}, { modern })).result.tools)
+    assert.equal(listed.at(-1).name, name)
+    assert.deepEqual(listed.at(-1).inputSchema.required, ['document'])
+    const params = { name, arguments: { document } }
+    const { result } = await rpc('tools/call', params, options)
+    assert.deepEqual(received, document)
+    assert.equal(result.isError, false)
+    assert.deepEqual(result.structuredContent, {
+      ...report, sample: origin + '/v1/discovery-report/sample',
+      guide: 'https://first-call-tony.beacon.host/discovery.html'
+    })
+    assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent)
+    assert.equal((await rpc('tools/call', params, { modern })).error.code, -32602)
+  }
+  for (const host of [enabled, run]) {
+    const catalog = await (await host('/.well-known/ai-catalog.json')).json()
+    assert.equal(catalog.entries[0].capabilities.includes(name), host === enabled)
+    const card = await (await host('/mcp/server-card')).json()
+    assert.equal(card.description.includes('OpenAPI'), host === enabled)
+  }
+})
+
+test('invalid arguments and unsafe or multi-operation results fail closed', async () => {
+  async function reject(args, analyze) {
+    const { result } = await rpc('tools/call', { name, arguments: args }, { run: withAnalyzer(analyze) })
+    assert.equal(result.isError, true)
+    assert.equal(result.structuredContent.spendingAuthorized, false)
+    assert.doesNotMatch(JSON.stringify(result), /private|\/news|https:/)
+  }
+  let calls = 0
+  for (const args of [{}, { document: [] }, { document: 'https://example.org' }, { document, payment: 'private' }]) {
+    await reject(args, () => { calls++; return report })
+  }
+  assert.equal(calls, 0)
+  await reject({ document }, () => { throw new Error('private') })
+  for (const bad of [null, {}, { ...report, operations: 2 }, { ...report, routes: report.routes.concat(report.routes) },
+    { ...report, spendingAuthorized: true }]) await reject({ document }, () => bad)
 })

@@ -150,11 +150,13 @@ Use the Streamable HTTP endpoint [`https://first-call-api-tony.worker.beacon.hos
 }
 ```
 
-Both tools are free and read-only. For clients with a different configuration format, use the same URL with Streamable HTTP. The server supports the 2026-07-28 protocol and the 2025-11-25, 2025-06-18 and 2025-03-26 handshakes.
+All listed tools are free and read-only. For clients with a different configuration format, use the same URL with Streamable HTTP. The server supports the 2026-07-28 protocol and the 2025-11-25, 2025-06-18 and 2025-03-26 handshakes.
 
 1. Call `x402_test_cases` with `{}`. Read the eight examples from `structuredContent.sample.cases`. The optional 64-case download uses a separate paid HTTP endpoint.
 2. Call `preview_x402_usdc` with a case's `input` object. For `base.second-mint` the price is `0.05`, the selected index is `1` and `spendingAuthorized` is false.
 3. To check another public quote, use the [request format](#request-format) below. Take the network and spending limit from the buyer. If you supply both a header and a body, keep them from the same response.
+
+If `tools/list` includes `preview_discovery`, pass one public OpenAPI 3.0 or 3.1 document as `document`. For example, keep only `/news` in the [sample input](https://first-call-api-tony.worker.beacon.host/v1/discovery-report/sample) and pass the edited `input` object. Read `structuredContent.routes[0].priceHint`, `protocols`, `authHint` and `fixes`. The independent model predicts discovery hints without checking a live service. Remove credentials and private examples first.
 
 These tools send inputs to the host, which can log request metadata. Use the local checker for private data. The tools do not follow URLs, access a wallet, place orders or accept payment signatures. Requests are limited to 96 KiB including the JSON-RPC envelope.
 
