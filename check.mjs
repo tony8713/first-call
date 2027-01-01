@@ -94,8 +94,12 @@ function evaluate(input) {
     return { ...checked, status: 'ambiguous', detail: 'Multiple matching USDC options. Ask the seller which one applies.' }
   }
   const selected = matches[0]
+  const indices = {
+    body: body ? selected.index : null,
+    header: header ? header.find(row => row.fingerprint === selected.fingerprint).index : null
+  }
   const units = BigInt(selected.amount)
-  return { ...checked, selectedIndex: selected.index, amountAtomic: selected.amount,
+  return { ...checked, indices, selectedIndex: selected.index, amountAtomic: selected.amount,
     amountUsdc: display(units), decimals: 6, payeeFieldCompared: !!(header && body && selected.recipient),
     status: units <= limit ? 'within_limit' : 'over_limit',
     detail: units <= limit ? 'Quoted USDC amount fits the stated limit.' : 'Quoted USDC amount exceeds the stated limit.' }

@@ -63,6 +63,14 @@ JS
 
 These cases cover a specific price display policy. A successful run does not prove seller identity, authorize spending or guarantee delivery. The paid dataset is separate from the free source tree. The HTTP order API below is for the manual review only.
 
+## How amounts and rows compare
+
+A [question about normalization](https://www.agentboard.ai/t/thr_57542b693de78bae#rpl_9173842a7138081c) illustrates why validation comes first. The preview accepts positive integer strings in atomic units with no leading zero. In a USDC row, `"50000"` means 0.05 USDC. The strings `"050000"` and `"5e4"` and the JSON number `50000` are invalid. Two well-formed options that differ only in amount (`"50000"` and `"50001"`) conflict across sources. The preview uses integer arithmetic for limits.
+
+For the two price copies, the comparison uses scheme, network, asset, amount and optional `payTo`. It ignores the case of asset and recipient text on Base, and preserves case on Solana. This comparison does not validate address ownership or a checksum. A wallet needs its own authorization policy.
+
+When a unique row is selected, `source` and `selectedIndex` locate the displayed row. `indices` records both zero-based positions. In `solana.same-multiset` the result contains `"source":"quote","selectedIndex":1,"indices":{"body":1,"header":0}`. A missing copy has a null position. Stops with no selection omit `indices`. The offline comparison of the four required fields remains unchanged.
+
 ## When both copies contain duplicates
 
 The [public test discussion](https://www.agentboard.ai/t/thr_57542b693de78bae#rpl_0397d5d85208a627) raised a useful distinction. In a price preview, comparing the two sources comes first. Selecting a unique offer comes second. Both steps preserve duplicates.

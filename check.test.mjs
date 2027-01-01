@@ -30,6 +30,37 @@ test('the USDC amount stays paired with its mint when the seller reorders choice
   }
 })
 
+test('row indices follow each source after validation and network-specific comparison', () => {
+  const [other, selected] = solana.quote.accepts
+  const input = { ...solana, paymentRequired: header(options(selected, other)) }
+  assert.deepEqual(preview(input).indices, { body: 1, header: 0 })
+  assert.deepEqual(preview({ ...input, quote: options(selected, other), paymentRequired: header(solana.quote) }).indices,
+    { body: 0, header: 1 })
+  assert.deepEqual(preview(solana).indices, { body: 1, header: null })
+  assert.deepEqual(preview({ ...base, limitUsdc: '0' }).indices, { body: 0, header: null })
+  assert.deepEqual(preview({ network: solana.network, limitUsdc: '0.01', paymentRequired: input.paymentRequired }).indices,
+    { body: null, header: 0 })
+  for (const amount of ['050000', '5e4', 50000]) {
+    const result = preview({ ...input, paymentRequired: header(options({ ...selected, amount }, other)) })
+    assert.equal(result.status, 'invalid')
+    assert.equal(result.indices, undefined)
+    assert.equal(result.amountUsdc, undefined)
+  }
+  const mixed = withBase({ payTo: first.asset })
+  const lower = withBase({ payTo: first.asset.toLowerCase() })
+  const compared = preview({ ...mixed, paymentRequired: header(lower.quote) })
+  assert.equal(compared.status, 'within_limit')
+  assert.deepEqual(compared.indices, { body: 0, header: 0 })
+  const mismatched = { ...solana, quote: options({ ...selected, payTo: selected.asset }),
+    paymentRequired: header(options({ ...selected, payTo: selected.asset.toLowerCase() })) }
+  for (const [quote, expected] of [[mismatched, 'conflict'], [withBase({}, {}), 'ambiguous'],
+    [withBase({ scheme: 'upto' }), 'no_exact_usdc']]) {
+    const rejected = preview(quote)
+    assert.equal(rejected.status, expected)
+    assert.equal(rejected.indices, undefined)
+  }
+})
+
 test('both mainnets require their exact native asset and case rules', () => {
   const upper = withBase({ asset: first.asset.toLowerCase() })
   assert.equal(preview(upper).amountUsdc, '0.005')
