@@ -38,11 +38,40 @@
       <p>Price fields only. Never send a sample to a wallet.</p>
     </section>
   </div>
-  <section class="order" id="pack">
+  <section class="coverage" id="pack" aria-labelledby="coverage-heading">
+    <div class="eyebrow">SAMPLE VS DOWNLOAD</div>
+    <h2 id="coverage-heading">What do the other 56 cases test?</h2>
+    <p>Try four scenarios on each network for free. The full JSON includes those eight tests and 28 more on each network.</p>
+    <table>
+      <caption>Case counts for each network</caption>
+      <thead>
+        <tr><th scope="col" rowspan="2">Scenario</th><th colspan="2" scope="colgroup">Base</th><th colspan="2" scope="colgroup">Solana</th></tr>
+        <tr><th scope="col">Free</th><th scope="col">Extra</th><th scope="col">Free</th><th scope="col">Extra</th></tr>
+      </thead>
+      <tbody>@COVERAGE_ROWS@</tbody>
+      <tfoot><tr><th scope="row">Total per network</th><td>4</td><td>28</td><td>4</td><td>28</td></tr></tfoot>
+    </table>
+    <p class="included">The sample covers USDC listed second, one micro above budget, reordered choices and a header price change on both networks.</p>
+    <details id="identifiers">
+      <summary>Browse all 64 case names</summary>
+      @CASE_LIST@
+    </details>
+    <div class="worked">
+      <div class="eyebrow">EXAMPLE FROM THE FULL SET</div>
+      <h3>Two identical offers. Which one wins?</h3>
+      <p>In <code>base.identical-options</code>, both rows offer the same 0.05 USDC price. Both qualify, so the preview returns <code>ambiguous</code>. It shows no amount and selects no row.</p>
+      <details id="worked-example">
+        <summary>See the input and expected JSON</summary>
+        <pre tabindex="0">@WORKED_EXAMPLE@</pre>
+      </details>
+    </div>
+    <a class="matrix-link" href="https://first-call-tony.beacon.host/coverage.json">Coverage and example JSON ↗</a>
+  </section>
+  <section class="order">
     <div>
       <div class="eyebrow">ONE JSON DOWNLOAD &nbsp; / &nbsp; 0.25 USDC ON BASE</div>
       <h2>64 tests for your checkout</h2>
-      <p>32 cases per network, including the eight above. Test duplicate mints, rounding, integer limits and header conflicts. Every case includes its input, expected output and a reason.</p>
+      <p>One file with 32 cases for Base and 32 for Solana. Each includes an input, expected output and reason. Save it and run it offline whenever you change your checkout.</p>
     </div>
     <a class="navbutton" href="#buy" id="show">How to buy ↓</a>
   </section>

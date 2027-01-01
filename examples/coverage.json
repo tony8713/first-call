@@ -1,0 +1,109 @@
+{
+  "schema": "first-call/coverage/v1",
+  "networks": [
+    "base",
+    "solana"
+  ],
+  "caseId": "<network>.<scenario>",
+  "sampleCount": 8,
+  "additionalCount": 56,
+  "totalCount": 64,
+  "groups": [
+    {
+      "topic": "Token, network and scheme",
+      "free": [
+        "second-mint"
+      ],
+      "additional": [
+        "reversed",
+        "token-missing",
+        "other-chain",
+        "other-scheme",
+        "address-case"
+      ]
+    },
+    {
+      "topic": "Multiple USDC offers",
+      "free": [],
+      "additional": [
+        "identical-options",
+        "two-usdc-prices"
+      ]
+    },
+    {
+      "topic": "Amount and integer limits",
+      "free": [
+        "one-over"
+      ],
+      "additional": [
+        "one-micro",
+        "one-under",
+        "unsafe-integer",
+        "integer-ceiling",
+        "overflow"
+      ]
+    },
+    {
+      "topic": "Malformed fields",
+      "free": [],
+      "additional": [
+        "zero-units",
+        "fractional-units",
+        "mixed-versions",
+        "leading-zero",
+        "exponent",
+        "json-number",
+        "limit-scale",
+        "no-choices"
+      ]
+    },
+    {
+      "topic": "Header and body agreement",
+      "free": [
+        "same-multiset",
+        "price-drift"
+      ],
+      "additional": [
+        "header-only",
+        "asset-drift",
+        "chain-drift",
+        "payee-added",
+        "payee-changed",
+        "hidden-alternative",
+        "duplicate-lost",
+        "broken-header"
+      ]
+    }
+  ],
+  "workedExample": {
+    "id": "base.identical-options",
+    "why": "An exact duplicate still needs an explicit selection policy.",
+    "input": {
+      "network": "eip155:8453",
+      "limitUsdc": "0.05",
+      "quote": {
+        "x402Version": 2,
+        "accepts": [
+          {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "50000"
+          },
+          {
+            "scheme": "exact",
+            "network": "eip155:8453",
+            "asset": "0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913",
+            "amount": "50000"
+          }
+        ]
+      }
+    },
+    "expected": {
+      "status": "ambiguous",
+      "selectedIndex": null,
+      "amountUsdc": null,
+      "spendingAuthorized": false
+    }
+  }
+}

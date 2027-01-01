@@ -24,14 +24,40 @@ const page = (await source('page.html')).replace('@JS_HASH@', digest(script, 'ba
   .replace('@CSS_HASH@', digest(css, 'base64')).replace('@CSS@', () => css).replace('@SCRIPT@', () => script)
 const freeTests = JSON.parse(await source('examples/price-tests.json'))
 if (freeTests.edition !== 'sample' || freeTests.cases.length !== 8) throw new Error('Expected the eight public examples')
+const coverage = JSON.parse(await source('examples/coverage.json'))
+const scenarios = coverage.groups.flatMap(group => [...group.free, ...group.additional])
+const sampleIds = coverage.networks.flatMap(network =>
+  coverage.groups.flatMap(group => group.free.map(id => network + '.' + id)))
+if (coverage.networks.join() !== 'base,solana' || scenarios.length !== 32 || new Set(scenarios).size !== 32 ||
+    scenarios.some(id => !/^[a-z0-9-]+$/.test(id)) || sampleIds.length !== freeTests.count ||
+    freeTests.cases.some(item => !sampleIds.includes(item.id)) ||
+    coverage.sampleCount !== 8 || coverage.totalCount !== 64 || coverage.additionalCount !== 56) {
+  throw new Error('Coverage must describe the same eight examples and 56 additional cases')
+}
+const html = value => value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+const counts = coverage.groups.map(({ topic, free, additional }) => {
+  const pair = '<td>' + free.length + '</td><td>' + additional.length + '</td>'
+  return '<tr><th scope="row">' + html(topic) + '</th>' + pair + pair + '</tr>'
+}).join('\n')
+const caseList = coverage.groups.map(({ topic, free, additional }) => {
+  const items = [...free, ...additional].map(name => {
+    const ids = coverage.networks.map(chain => '<code>' + chain + '.' + name + '</code>').join('')
+    const badge = free.includes(name) ? '<small class="free">Free</small>' : '<small>Extra</small>'
+    return '<li>' + ids + badge + '</li>'
+  })
+  return '<div class="inventory"><h3>' + html(topic) + '</h3><ul>' + items.join('') + '</ul></div>'
+}).join('\n')
 const fixtureScript = '"use strict"\n' + raw.replace(/^export /gm, '') + '\nconst samples = ' +
   JSON.stringify(freeTests) + '\n' + await source('fixtures.js')
 const fixtureStyle = css + '\n' + await source('fixtures.css')
 if (/<\/script/i.test(fixtureScript) || /<\/style/i.test(fixtureStyle)) throw new Error('Unexpected markup')
 const casePage = (await source('fixtures.html')).replace('@JS_HASH@', digest(fixtureScript, 'base64'))
+  .replace('@COVERAGE_ROWS@', () => counts).replace('@CASE_LIST@', () => caseList)
+  .replace('@WORKED_EXAMPLE@', () => html(JSON.stringify(coverage.workedExample, null, 2)))
   .replace('@CSS_HASH@', digest(fixtureStyle, 'base64')).replace('@CSS@', () => fixtureStyle).replace('@SCRIPT@', () => fixtureScript)
 const files = {
   'fixtures.html': casePage,
+  'coverage.json': JSON.stringify(coverage),
   'price-tests.json': JSON.stringify(freeTests),
   'index.html': page,
   'First-Call.html': page,

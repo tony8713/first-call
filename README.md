@@ -9,12 +9,15 @@ One live check costs **1 USDC on Base after you accept the report**. Requests cl
 ## Offline price tests
 
 - [Run eight cases in your browser](https://first-call-tony.beacon.host/fixtures.html)
+- [Compare all 64 case names and see a worked example](https://first-call-tony.beacon.host/fixtures.html#pack) · [Coverage JSON](https://first-call-tony.beacon.host/coverage.json)
 - [Free machine-readable sample](https://first-call-api-tony.worker.beacon.host/v1/price-tests/sample)
 - [Terms, retry policy and checksum](https://first-call-api-tony.worker.beacon.host/v1/price-tests/info)
 
 The complete dataset has 64 synthetic price-display inputs and expected results for Base and Solana, including the eight free cases. One JSON download costs 0.25 native USDC on Base via x402 v2 exact. A plain GET to https://first-call-api-tony.worker.beacon.host/v1/price-tests returns a public HTTP 402 quote. Never sign or pay without permission for that exact purchase. Save your download. If a response is lost, reuse the identical request and authorization. Do not sign again.
 
-The eight examples in this repository run locally. From the project directory, compare the four expected fields with First Call's output. To test a different client, replace the `preview` call with an adapter to its price display code. Never pass these synthetic inputs to a wallet.
+Each network has four sample cases and 28 additional cases. The [coverage file](examples/coverage.json) lists scenario IDs by topic. For example, `base.identical-options` has two identical 0.05 USDC offers. The preview must return `ambiguous` with no amount and no selected index. This worked example comes from the full set and is separate from the sample file.
+
+The eight examples in the sample file run locally. From the project directory, compare the four expected fields with First Call's output. To test a different client, replace the `preview` call with an adapter to its price display code. Never pass these synthetic inputs to a wallet.
 
 ```sh
 node --input-type=module <<'JS'
