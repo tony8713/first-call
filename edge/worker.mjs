@@ -178,7 +178,7 @@ async function seller(request, env, key, now) {
   return write.meta.changes ? respond({ status: body.status }) : error('State changed.', 409)
 }
 
-export function createService(analyze) {
+export function createService(analyze, compare) {
   return {
     async fetch(request, env) {
       const url = new URL(request.url)
@@ -187,7 +187,7 @@ export function createService(analyze) {
       if (url.search) return error('Use a JSON body and keep credentials out of URLs.')
       if (['/mcp', '/mcp/server-card', '/.well-known/mcp/server-card.json',
         '/.well-known/ai-catalog.json', '/.well-known/ard.json'].includes(path)) {
-        return mcp(request, jsonBody, analyze)
+        return mcp(request, jsonBody, analyze, compare)
       }
       if (path === '/api/check') return check(request)
       if ((path === '/' || path === '/offer.json') && request.method === 'GET') return respond(instructions(env, now))

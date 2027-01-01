@@ -58,6 +58,42 @@ const discovery = {
   },
   annotations
 }
+const label = {
+  type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$',
+  not: { enum: ['prototype', 'constructor'] }
+}
+const groupLabel = { ...label, maxLength: 24 }
+const logSchema = {
+  type: 'array', minItems: 1, maxItems: 12, items: {
+    type: 'object', additionalProperties: false, required: ['id', 'group', 'passed'],
+    properties: {
+      id: label, group: groupLabel,
+      passed: { oneOf: [{ type: 'boolean' }, { type: 'array', minItems: 2, maxItems: 16, items: { type: 'boolean' } }] }
+    }
+  }
+}
+const paired = {
+  name: 'preview_paired',
+  title: 'Compare two public AI eval logs',
+  description: 'Free comparison by ID, up to 12 rows per side and 12 unique IDs total. Use a boolean or 2 to 16 repeated outcomes. Mixed repeats exclude the ID. Optional gate checks coverage and loss limits for every group. No secrets, payment or release authorization.',
+  inputSchema: {
+    type: 'object', additionalProperties: false, required: ['before', 'after'],
+    properties: {
+      before: logSchema, after: logSchema,
+      gate: {
+        type: 'object', additionalProperties: false, required: ['minCoverageBps', 'maxLosses'],
+        properties: {
+          minCoverageBps: { type: 'integer', minimum: 1, maximum: 10000 },
+          maxLosses: {
+            type: 'object', minProperties: 1, maxProperties: 24, propertyNames: groupLabel,
+            additionalProperties: { type: 'integer', minimum: 0, maximum: 5000 }
+          }
+        }
+      }
+    }
+  },
+  annotations
+}
 const tools = [
   {
     name: 'preview_x402_usdc',
@@ -121,8 +157,37 @@ function previewDiscovery(args, analyze) {
   }
 }
 
-function runTool(name, args, analyze) {
+function previewPaired(args, compare) {
+  const invalid = noSpend('Use two public eval logs with 1 to 12 rows each and at most 12 unique IDs total. Check labels, outcomes and group limits.')
+  const { before, after } = args
+  if (Object.keys(args).some(key => !['before', 'after', 'gate'].includes(key)) ||
+      ![before, after].every(log => Array.isArray(log) && log.length >= 1 && log.length <= 12)) return invalid
+  const rows = [...before, ...after]
+  if (!rows.every(row => object(row) && typeof row.id === 'string')) return invalid
+  const ids = new Set(rows.map(row => row.id))
+  if (ids.size > 12) return invalid
+  try {
+    const report = compare(args)
+    if (!object(report) || report.status === 'invalid') return invalid
+    const { schema, spendingAuthorized, coverage, excluded, totals, groups, gate, repeats } = report
+    if (schema !== 'first-call/paired/v1' || spendingAuthorized !== false ||
+        coverage?.uniqueIds !== ids.size || !Number.isInteger(coverage.matched) ||
+        coverage.matched < 0 || coverage.matched > ids.size || totals?.matched !== coverage.matched ||
+        !object(excluded) || !object(gate) || !object(repeats) ||
+        !Array.isArray(groups) || !groups.length || groups.length > rows.length) return invalid
+    return {
+      schema, spendingAuthorized, coverage, excluded, totals, groups, gate, repeats,
+      sample: domain + '/v1/paired-report/sample',
+      guide: 'https://first-call-tony.beacon.host/paired.html'
+    }
+  } catch {
+    return invalid
+  }
+}
+
+function runTool(name, args, analyze, compare) {
   if (!object(args)) return noSpend('Arguments must be a JSON object.')
+  if (name === paired.name) return previewPaired(args, compare)
   if (name === discovery.name) return previewDiscovery(args, analyze)
   if (name === 'preview_x402_usdc') return preview(args)
   return Object.keys(args).length ? noSpend('Use empty arguments for the sample.') : fixtures
@@ -139,12 +204,17 @@ function headerName(raw) {
   }
 }
 
-export async function mcp(request, readBody, analyze) {
+export async function mcp(request, readBody, analyze, compare) {
   const enabled = typeof analyze === 'function'
-  const available = enabled ? [...tools, discovery] : tools
-  const guidance = enabled
-    ? 'Use public price data and public single-operation OpenAPI documents only. No secrets or signatures. Results never authorize spending.'
-    : instructions
+  const pairing = typeof compare === 'function'
+  const available = [...tools]
+  if (enabled) available.push(discovery)
+  if (pairing) available.push(paired)
+  const guidance = pairing
+    ? 'Use only public data, including public eval logs. No secrets or signatures. Results never authorize spending or releases.'
+    : enabled
+      ? 'Use public price data and public single-operation OpenAPI documents only. No secrets or signatures. Results never authorize spending.'
+      : instructions
   const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }
   const path = new URL(request.url).pathname
   const isRpc = path === '/mcp'
@@ -157,10 +227,12 @@ export async function mcp(request, readBody, analyze) {
   const allow = isRpc ? 'POST' : 'GET'
   if (request.method !== allow) return new Response(null, { status: 405, headers: { ...headers, Allow: allow } })
   if (!isRpc) {
-    const summary = description + ' Check agent visibility for one public OpenAPI operation.'
+    const summary = description +
+      (enabled ? ' Check agent visibility for one public OpenAPI operation.' : '') +
+      (pairing ? ' Compare paired AI eval logs for free.' : '')
     const [entry, api] = catalog.entries
-    const listing = enabled ? { ...entry, description: summary, capabilities: available.map(tool => tool.name) } : entry
-    if (path === '/mcp/server-card' || path === '/.well-known/mcp/server-card.json') return reply(enabled ? { ...card, description: summary } : card, 200, 'application/mcp-server-card+json')
+    const listing = enabled || pairing ? { ...entry, description: summary, capabilities: available.map(tool => tool.name) } : entry
+    if (path === '/mcp/server-card' || path === '/.well-known/mcp/server-card.json') return reply(enabled || pairing ? { ...card, description: summary } : card, 200, 'application/mcp-server-card+json')
     return reply({ ...catalog, entries: [listing, api] }, 200, 'application/ai-catalog+json')
   }
   if (['Authorization', 'Payment-Signature', 'X-Payment'].some(key => request.headers.has(key))) {
@@ -215,7 +287,7 @@ export async function mcp(request, readBody, analyze) {
   if (method === 'tools/list') return done({ tools: available, ...cache })
   if (method !== 'tools/call') return fail(-32601, 'Method not found', modern ? 404 : 200)
   if (!available.some(item => item.name === params.name)) return fail(-32602, 'Unknown tool.', 200)
-  const result = runTool(params.name, Object.hasOwn(params, 'arguments') ? params.arguments : {}, analyze)
+  const result = runTool(params.name, Object.hasOwn(params, 'arguments') ? params.arguments : {}, analyze, compare)
   return done({ content: [{ type: 'text', text: JSON.stringify(result) }],
     structuredContent: result, isError: result.status === 'invalid' })
 }

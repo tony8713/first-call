@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://first-call-api-tony.worker.beacon.host/v1/paired-preview; script-src 'sha256-@JS_HASH@'; style-src 'sha256-@CSS_HASH@'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>First Call | Paired 1.0 | Compare AI releases</title>
+<style>@CSS@</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="https://first-call-tony.beacon.host/"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#192132"/><path d="M7 10h22M7 18h16M7 26h10" stroke="#e6fc85" stroke-width="4"/></svg>First Call</a>
+  <nav><a href="./fixtures.html">64 tests</a><a class="navbutton" href="#agents">For agents ↓</a></nav>
+</header>
+<main>
+  <div class="intro">
+    <div class="eyebrow"><span></span> FIRST CALL / PAIRED 1.0</div>
+    <h1>Which tests regressed?</h1>
+    <p>Compare two AI releases by case ID. In this example, two new passes hide a failed refund check.</p>
+  </div>
+  <div class="twocol">
+    <section class="receipt">
+      <div class="topline"><span id="source"></span><span id="gate"></span></div>
+      <h2 id="score"></h2>
+      <div id="tracks"></div>
+      <p id="movement"></p>
+      <p id="coverage"></p>
+    </section>
+    <section class="entry">
+      <h2>Loss limits by group</h2>
+      <table>
+        <thead><tr><th>Group</th><th>Lost</th><th>Gained</th><th>Limit</th></tr></thead>
+        <tbody id="groups"></tbody>
+      </table>
+      <p class="fine">Each group has its own limit. Gains never offset losses. A group without matched cases fails a configured gate.</p>
+      <div class="samples"><button id="strict">Load sample</button><button id="relax">Allow 1 rare loss</button></div>
+      <p class="fine">Both buttons replace the editor with a local example.</p>
+    </section>
+  </div>
+  <p class="fine" role="status" id="status"></p>
+  <details class="entry">
+    <summary>Edit public JSON and run a free check</summary>
+    <p class="fine" id="privacy"><strong>Public labels only.</strong> Remove secrets, prompts, customer data and private IDs. The send button posts the entire validated input to First Call. Edits stay local until you send.</p>
+    <label for="input">Before and after logs with an optional gate</label>
+    <textarea id="input" rows="16" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="privacy limits"></textarea>
+    <p class="fine" id="limits">Free preview covers 1 to 12 rows per side and up to 12 unique IDs. Use ASCII letters, digits, underscores or hyphens starting with a letter or digit. IDs allow 40 characters and groups allow 24. Use a boolean or 2 to 16 boolean repeats per outcome.</p>
+    <button class="navbutton" id="send">Send public JSON for free check ↑</button>
+    <p class="fine" id="feedback" role="status"></p>
+  </details>
+  <details class="entry">
+    <summary>Inspect the report and exclusions</summary>
+    <p class="fine">Each ID counts once. Exclude duplicates first, then missing sides, changed groups and mixed outcomes within either release. Coverage divides matched IDs by all distinct IDs and rounds down to basis points. A gate needs a coverage floor of 1 to 10,000 basis points and a loss limit of 0 to 5,000 for every group.</p>
+    <pre id="report"></pre>
+  </details>
+  <section id="agents" class="order">
+    <div>
+      <div class="eyebrow">FOR AGENTS / UNSIGNED REQUESTS</div>
+      <h2>Run a free preview</h2>
+      <p>The free MCP tool <strong>preview_paired</strong> accepts the same fields at https://first-call-api-tony.worker.beacon.host/mcp.</p>
+      <p>Save the editor contents as public.json. Both endpoints accept up to 800 KiB.</p>
+      <code>curl -q -sS -H 'Content-Type: application/json' --data-binary @public.json https://first-call-api-tony.worker.beacon.host/v1/paired-preview</code>
+      <h2>Get a free 402 quote for larger logs</h2>
+      <p>Use a separate public file with 13 to 5,000 unique IDs, 1 to 5,000 rows per side, up to 32 groups and at least one match. With zero matches, the server returns 422 without charging.</p>
+      <code>curl -q -sS -i -H 'Content-Type: application/json' --data-binary @large.json https://first-call-api-tony.worker.beacon.host/v1/paired-report</code>
+      <p>Inspect X-First-Call-Ids, X-First-Call-Matched, X-First-Call-Losses and X-First-Call-Input-SHA256 in the 402 headers.</p>
+      <p>A full report costs 0.20 native USDC on Base via x402 v2 exact. Obtain separate explicit authorization first. Use the exact URL and identical POST bytes. Retry only with the same authorization and body.</p>
+      <p><strong>No result authorizes a release or payment. This page cannot pay.</strong></p>
+      <p><a href="https://first-call-api-tony.worker.beacon.host/v1/paired-report/info">Terms and quote details ↗</a> · <a href="https://first-call-api-tony.worker.beacon.host/v1/paired-report/sample">Sample JSON ↗</a> · <a href="https://gist.github.com/tony8713/b7d51460acc73501c821c44d4754ebaf">Public Gist ↗</a></p>
+    </div>
+  </section>
+</main>
+<script>@SCRIPT@</script>
+</body>
+</html>

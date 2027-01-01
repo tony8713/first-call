@@ -60,7 +60,13 @@ const discoveryStyle = css + '\n' + await source('discovery.css')
 if (/<\/script/i.test(discoveryScript) || /<\/style/i.test(discoveryStyle)) throw new Error('Unexpected markup')
 const discoveryPage = (await source('discovery.html')).replace('@JS_HASH@', digest(discoveryScript, 'base64'))
   .replace('@CSS_HASH@', digest(discoveryStyle, 'base64')).replace('@CSS@', () => discoveryStyle).replace('@SCRIPT@', () => discoveryScript)
+const pairedScript = '"use strict"\n' + await source('paired.js')
+const pairedStyle = css + '\n' + await source('paired.css')
+if (/<\/script/i.test(pairedScript) || /<\/style/i.test(pairedStyle)) throw new Error('Unexpected markup')
+const pairedPage = (await source('paired.html')).replace('@JS_HASH@', digest(pairedScript, 'base64'))
+  .replace('@CSS_HASH@', digest(pairedStyle, 'base64')).replace('@CSS@', () => pairedStyle).replace('@SCRIPT@', () => pairedScript)
 const files = {
+  'paired.html': pairedPage,
   'discovery.html': discoveryPage,
   'fixtures.html': casePage,
   'coverage.json': JSON.stringify(coverage),

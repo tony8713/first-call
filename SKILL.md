@@ -1,6 +1,6 @@
 ---
 name: first-call
-description: Preview native USDC pricing in a public x402 v2 quote for Base or Solana. Compare a quote body with PAYMENT-REQUIRED offline or check how AgentCash reads public OpenAPI prices online. Never signs or pays.
+description: Preview native USDC pricing in a public x402 v2 quote for Base or Solana. Compare a quote body with PAYMENT-REQUIRED offline or check how AgentCash reads public OpenAPI prices online. Compare two public AI evaluation logs by case ID. Never signs or pays.
 ---
 
 # First Call
@@ -24,3 +24,11 @@ When asked whether AgentCash 1.7.5 can see a price, use the [First Call discover
 POST a public OpenAPI 3.0 or 3.1 JSON document containing a single operation to `https://first-call-api-tony.worker.beacon.host/v1/discovery-preview`. The preview is free. Report the method, path, authHint, priceHint, protocols, warnings and suggested fixes. This models discovery only. It cannot confirm the live price or whether payment will settle.
 
 For a batch, see the unsigned quote command in README.md. Return the operation counts and price to the user. The paid report costs 0.10 native USDC on Base for 2 to 320 operations. Never sign or pay as part of this skill.
+
+## Paired AI evaluation
+
+When asked to compare two public evaluation logs and authorized to send them, use `preview_paired` on the First Call MCP server. Supply `before`, `after` and optionally `gate` as direct arguments. Only public case IDs, group labels and boolean outcomes belong in these logs. Exclude prompts, private labels, customer data and credentials. Use up to 12 rows on each side and 12 unique case IDs overall.
+
+Read `coverage`, `excluded`, `groups`, `repeats` and `gate`. Report gained and lost IDs by group. Flag missing or unstable cases and group changes separately. Without repeat observations, stability is unknown. A passing gate never authorizes a release.
+
+For larger public logs see the [report guide](https://first-call-api-tony.worker.beacon.host/v1/paired-report/info). An unsigned POST can show counts and the 0.20 USDC Base quote. Never sign or pay as part of this skill.

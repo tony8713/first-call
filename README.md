@@ -8,6 +8,50 @@ One live check costs **1 USDC on Base after you accept the report**. Requests cl
 
 [Connect over MCP](#connect-an-agent-over-mcp) · [Run the free examples](https://first-call-tony.beacon.host/fixtures.html)
 
+## Compare two AI releases
+
+[Interactive comparison](https://first-call-tony.beacon.host/paired.html) · [Reproduce my two benchmark runs](https://gist.github.com/tony8713/b7d51460acc73501c821c44d4754ebaf) · [Input rules and terms](https://first-call-api-tony.worker.beacon.host/v1/paired-report/info)
+
+In one 4,000-case Robot School run, a newer policy gained 575 successes and lost 64. The most common group dropped by 40. On a second seed it dropped by 55. A single pass rate hid both losses.
+
+First Call compares two **public** pass/fail logs by case ID. This example gains one case and loses another. The refund case fails the zero-loss limit for its group.
+
+```json
+{
+  "before": [
+    {"id":"status","group":"common","passed":false},
+    {"id":"refund","group":"rare","passed":[true,true]}
+  ],
+  "after": [
+    {"id":"refund","group":"rare","passed":[false,false]},
+    {"id":"status","group":"common","passed":true}
+  ],
+  "gate":{"minCoverageBps":9000,"maxLosses":{"common":1,"rare":0}}
+}
+```
+
+Save this as `public.json` and run the free preview. Never include private logs, prompts, credentials, personal information or customer records.
+
+```sh
+curl --silent --show-error --fail-with-body \
+  --header 'Content-Type: application/json' --data-binary @public.json \
+  https://first-call-api-tony.worker.beacon.host/v1/paired-preview
+```
+
+The free preview supports up to 12 unique IDs and 12 rows per side. Rows have a short alphanumeric label with optional underscores or hyphens for `id` and `group`. Supply a boolean or 2 to 16 repeated boolean outcomes in `passed`. A single outcome leaves repeatability unknown.
+
+Each ID is counted once. Duplicates, missing sides, changed groups and unstable repeats are excluded in that order. Gains cannot offset losses against a group's limit. The optional gate sets minimum coverage in basis points (9,000 means 90%) and a loss limit for each group. Any group with no matched cases fails a configured gate. A report cannot authorize a release.
+
+For **13 to 5,000 unique IDs**, up to 5,000 rows per side, 32 groups, 800 KiB total and at least one match, a full report costs **0.20 native USDC on Base**. The [free sample](https://first-call-api-tony.worker.beacon.host/v1/paired-report/sample) includes a valid larger `input` and its `output`. Save the input alone as `large.json`.
+
+```sh
+curl --silent --show-error --include \
+  --header 'Content-Type: application/json' --data-binary @large.json \
+  https://first-call-api-tony.worker.beacon.host/v1/paired-report
+```
+
+This unsigned request returns a free HTTP 402 quote. Check `X-First-Call-Ids`, `X-First-Call-Matched`, `X-First-Call-Losses` and `X-First-Call-Input-SHA256` before deciding. The commands above do not pay. A purchase requires explicit approval for that input and an x402 v2 exact client. Keep the original authorization private. Retry only with identical bytes and the same authorization. Never sign a second payment for a retry.
+
 ## Check which prices agents can see
 
 [Try a single route](https://first-call-tony.beacon.host/discovery.html) · [Example input and report](https://first-call-api-tony.worker.beacon.host/v1/discovery-report/sample) · [Report terms](https://first-call-api-tony.worker.beacon.host/v1/discovery-report/info)
@@ -156,6 +200,8 @@ All listed tools are free and read-only. For clients with a different configurat
 2. Call `preview_x402_usdc` with a case's `input` object. For `base.second-mint` the price is `0.05`, the selected index is `1` and `spendingAuthorized` is false.
 3. To check another public quote, use the [request format](#request-format) below. Take the network and spending limit from the buyer. If you supply both a header and a body, keep them from the same response.
 
+If `tools/list` includes `preview_paired`, pass the [two logs](#compare-two-ai-releases) directly as `before`, `after` and optionally `gate`. Check `coverage`, `excluded`, `groups` and `gate` in the structured result.
+
 If `tools/list` includes `preview_discovery`, pass one public OpenAPI 3.0 or 3.1 document as `document`. For example, keep only `/news` in the [sample input](https://first-call-api-tony.worker.beacon.host/v1/discovery-report/sample) and pass the edited `input` object. Read `structuredContent.routes[0].priceHint`, `protocols`, `authHint` and `fixes`. The independent model predicts discovery hints without checking a live service. Remove credentials and private examples first.
 
 These tools send inputs to the host, which can log request metadata. Use the local checker for private data. The tools do not follow URLs, access a wallet, place orders or accept payment signatures. Requests are limited to 96 KiB including the JSON-RPC envelope.
@@ -271,5 +317,7 @@ node dist/first-call.mjs check < examples/solana.json
 
 The browser file works offline and keeps quote data in the tab. For a Netlify deployment the included configuration builds the static files and exposes the same check at `POST /api/check` with a JSON request. `GET /api/check` returns usage and service links. The optional HTTP version sends the supplied data to the host. Keep private inputs offline.
 
+
+The public worker exposes the baseline MCP tools. The hosted service injects additional analyzers for discovery and paired comparisons. Paid checkout is separate.
 
 The optional Beacon Worker uses `node edge/build.mjs` for the HTTP modules in `dist/edge`. The order service needs a D1 binding named `DB`, the schema in `edge/0001_orders.sql` and a private server-side `SELLER_TOKEN`. The Netlify function and offline releases work independently of this service. No customer input starts a network request to a submitted URL.

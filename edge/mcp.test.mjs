@@ -187,3 +187,99 @@ test('invalid arguments and unsafe or multi-operation results fail closed', asyn
   for (const bad of [null, {}, { ...report, operations: 2 }, { ...report, routes: report.routes.concat(report.routes) },
     { ...report, spendingAuthorized: true }]) await reject({ document }, () => bad)
 })
+
+const pairedName = 'preview_paired'
+const withComparison = (compare, analyze) => (path, init) =>
+  createService(analyze, compare).fetch(new Request(origin + path, init), env)
+const row = { id: 'a', group: 'rare', passed: true }
+const logs = {
+  before: [row], after: [{ ...row, passed: [false, false] }],
+  gate: { minCoverageBps: 8000, maxLosses: { rare: 0 } }
+}
+const counts = { matched: 1, beforePassed: 1, afterPassed: 0, bothPassed: 0, bothFailed: 0, gains: 0, losses: 1, net: -1 }
+const comparison = {
+  schema: 'first-call/paired/v1', spendingAuthorized: false,
+  coverage: { uniqueIds: 1, matched: 1, bps: 10000 },
+  excluded: { duplicate: [], missingBefore: [], missingAfter: [], groupConflict: [], unstable: [] },
+  totals: counts,
+  groups: [{ group: 'rare', ...counts, gainedIds: [], lostIds: ['a'], maxLosses: 0, verdict: 'fail' }],
+  gate: { verdict: 'fail', minCoverageBps: 8000, failedGroups: ['rare'], coveragePassed: true },
+  repeats: { both: 0, one: 1, neither: 0 }
+}
+const pairedCall = (args, options) => rpc('tools/call', { name: pairedName, arguments: args }, options)
+
+test('paired previews accept direct arguments on both protocols only with a comparison engine', async () => {
+  for (const analyze of [undefined, () => report]) {
+    let received
+    const enabled = withComparison(doc => {
+      received = doc
+      return { ...comparison, raw: 'private' }
+    }, analyze)
+    const disabled = withComparison(true, analyze)
+    for (const modern of [true, false]) {
+      const options = { modern, run: enabled }
+      const listed = (await rpc('tools/list', {}, options)).result.tools
+      const base = (await rpc('tools/list', {}, { modern, run: disabled })).result.tools
+      assert.deepEqual(listed.slice(0, -1), base)
+      assert.equal(listed.at(-1).name, pairedName)
+      const schema = listed.at(-1).inputSchema
+      assert.deepEqual(schema.required, ['before', 'after'])
+      assert.equal(schema.properties.after.maxItems, 12)
+      assert.equal(schema.properties.before.items.properties.passed.oneOf[1].maxItems, 16)
+      received = null
+      const { result } = await pairedCall(logs, options)
+      assert.deepEqual(received, logs)
+      assert.equal(result.isError, false)
+      assert.deepEqual(result.structuredContent, {
+        ...comparison, sample: origin + '/v1/paired-report/sample',
+        guide: 'https://first-call-tony.beacon.host/paired.html'
+      })
+      assert.deepEqual(JSON.parse(result.content[0].text), result.structuredContent)
+      assert.equal((await pairedCall(logs, { modern, run: disabled })).error.code, -32602)
+    }
+    for (const host of [enabled, disabled]) {
+      const catalog = await (await host('/.well-known/ai-catalog.json')).json()
+      assert.equal(catalog.entries[0].capabilities.includes(pairedName), host === enabled)
+      const card = await (await host('/mcp/server-card')).json()
+      assert.equal(card.description.includes('paired'), host === enabled)
+    }
+  }
+})
+
+test('paired preview bounds and signature checks run before comparison', async () => {
+  let calls = 0
+  const run = withComparison(() => { calls++; return comparison })
+  const rows = Array.from({ length: 12 }, (_, i) => ({ ...row, id: String(i) }))
+  for (const args of [{ document: logs }, { ...logs, secret: 'private' }, { ...logs, before: [] },
+    { ...logs, before: Array(13).fill(row) }, { ...logs, after: Array(13).fill(row) },
+    { before: rows, after: [row] }]) {
+    const { result } = await pairedCall(args, { run })
+    assert.equal(result.isError, true)
+    assert.equal(result.structuredContent.status, 'invalid')
+    assert.equal(result.structuredContent.spendingAuthorized, false)
+    assert.doesNotMatch(JSON.stringify(result), /private/)
+  }
+  for (const modern of [true, false]) {
+    for (const key of ['Payment-Signature', 'X-Payment', 'Authorization']) {
+      const error = await pairedCall(logs, { modern, run, extra: { [key]: 'private' }, status: 400 })
+      assert.equal(error.status, 'invalid')
+      assert.equal(error.spendingAuthorized, false)
+      assert.doesNotMatch(JSON.stringify(error), /private/)
+    }
+  }
+  assert.equal(calls, 0)
+  await pairedCall({ before: rows, after: rows }, { run })
+  assert.equal(calls, 1)
+})
+
+test('paired preview hides engine errors and rejects unsafe reports', async () => {
+  for (const compare of [() => { throw new Error('private') }, () => null,
+    () => ({ ...comparison, status: 'invalid' }), () => ({ ...comparison, schema: 'private' }), () => ({ ...comparison, spendingAuthorized: true }),
+    () => ({ ...comparison, coverage: { uniqueIds: 13, matched: 1 } })]) {
+    const { result } = await pairedCall(logs, { run: withComparison(compare) })
+    assert.equal(result.isError, true)
+    assert.equal(result.structuredContent.status, 'invalid')
+    assert.equal(result.structuredContent.spendingAuthorized, false)
+    assert.doesNotMatch(JSON.stringify(result), /private|rare|passed/)
+  }
+})
