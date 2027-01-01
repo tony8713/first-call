@@ -1,0 +1,39 @@
+import { createHash } from 'node:crypto'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
+
+const source = name => readFile(new URL(name, import.meta.url), 'utf8')
+const root = new URL('./dist/', import.meta.url)
+await mkdir(root, { recursive: true })
+const digest = (text, encoding = 'hex') => createHash('sha256').update(text).digest(encoding)
+const raw = await source('check.mjs')
+const datasets = {
+  solanaExample: JSON.parse(await source('examples/solana.json')),
+  baseExample: JSON.parse(await source('examples/base.json')),
+  firstCallOrder: JSON.parse(await source('offer.json'))
+}
+const definitions = Object.entries(datasets).map(([key, value]) => 'const ' + key + ' = ' + JSON.stringify(value)).join('\n')
+const common = raw.replace(/^export /gm, '') + '\n' + definitions + '\n'
+const cli = (await source('cli.mjs')).replace(/^import .* from '\.\/.*\n/gm, '')
+const command = common + cli
+const script = '"use strict"\n' + common + await source('browser.js')
+const css = await source('style.css')
+if (/<\/script/i.test(script) || /<\/style/i.test(css) || /^import /m.test(script) || command.includes("from './")) {
+  throw new Error('Unexpected content in standalone assets')
+}
+const page = (await source('page.html')).replace('@JS_HASH@', digest(script, 'base64'))
+  .replace('@CSS_HASH@', digest(css, 'base64')).replace('@CSS@', () => css).replace('@SCRIPT@', () => script)
+const files = {
+  'index.html': page,
+  'First-Call.html': page,
+  'first-call.mjs': command,
+  'offer.json': await source('offer.json'),
+  'solana.json': await source('examples/solana.json'),
+  'base.json': await source('examples/base.json')
+}
+const list = []
+for (const [name, contents] of Object.entries(files)) {
+  await writeFile(new URL(name, root), contents)
+  list.push(digest(contents) + '  ' + name)
+}
+await writeFile(new URL('SHA256SUMS', root), list.join('\n') + '\n')
+await writeFile(new URL('_headers', root), await source('headers.txt'))

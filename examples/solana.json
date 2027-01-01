@@ -1,0 +1,21 @@
+{
+  "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+  "limitUsdc": "0.05",
+  "quote": {
+    "x402Version": 2,
+    "accepts": [
+      {
+        "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "scheme": "exact",
+        "asset": "Cv6bw86tS62ii3BzWkvDa6aawofoMXwkAgrYKHAEX3cA",
+        "amount": "5000000000"
+      },
+      {
+        "network": "solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp",
+        "scheme": "exact",
+        "asset": "EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v",
+        "amount": "50000"
+      }
+    ]
+  }
+}

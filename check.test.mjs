@@ -1,0 +1,113 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
+import { preview } from './check.mjs'
+import check from './netlify/functions/check.mjs'
+import base from './examples/base.json' with { type: 'json' }
+import solana from './examples/solana.json' with { type: 'json' }
+
+const header = value => Buffer.from(JSON.stringify(value)).toString('base64')
+const options = (...accepts) => ({ x402Version: 2, accepts })
+const first = base.quote.accepts[0]
+const withBase = (...changes) => ({ ...base, quote: options(...changes.map(fields => ({ ...first, ...fields }))) })
+const cli = (args, input) => spawnSync(process.execPath, ['cli.mjs', ...args], { input, encoding: 'utf8' })
+
+test('the USDC amount stays paired with its mint when the seller reorders choices', () => {
+  const reversed = structuredClone(solana)
+  reversed.quote.accepts.reverse()
+  for (const [body, index] of [[solana, 1], [reversed, 0]]) {
+    const result = preview({ ...body, paymentRequired: header(reversed.quote) })
+    assert.equal(result.status, 'within_limit')
+    assert.equal(result.selectedIndex, index)
+    assert.equal(result.amountUsdc, '0.05')
+    assert.equal(result.asset, solana.quote.accepts[1].asset)
+    assert.equal(result.comparedHeaderAndBody, true)
+    assert.equal(result.spendingAuthorized, false)
+  }
+})
+
+test('both mainnets require their exact native asset and case rules', () => {
+  const upper = withBase({ asset: first.asset.toLowerCase() })
+  assert.equal(preview(upper).amountUsdc, '0.005')
+  const other = structuredClone(solana)
+  other.quote.accepts[1].asset = other.quote.accepts[1].asset.toLowerCase()
+  for (const request of [other, withBase({ network: 'eip155:1' }), withBase({ scheme: 'upto' }),
+    withBase({ asset: 'USDC' }), withBase({ asset: '0x0000000000000000000000000000000000000001' })]) {
+    assert.equal(preview(request).status, 'no_exact_usdc')
+    assert.equal(preview(request).amountUsdc, undefined)
+  }
+})
+
+test('one atomic unit beyond the limit cannot disappear through rounding', () => {
+  const request = withBase({ amount: '9007199254740993' })
+  assert.equal(preview({ ...request, limitUsdc: '9007199254.740992' }).status, 'over_limit')
+  const result = preview({ ...request, limitUsdc: '9007199254.740993' })
+  assert.equal(result.status, 'within_limit')
+  assert.equal(result.amountUsdc, '9007199254.740993')
+  assert.equal(preview(withBase({ amount: '1' })).amountUsdc, '0.000001')
+  assert.equal(preview({ ...base, limitUsdc: '0' }).status, 'over_limit')
+})
+
+test('header-only input and any disagreement in the compared fields', () => {
+  const { network, limitUsdc } = base
+  const paymentRequired = header(base.quote)
+  const result = preview({ network, limitUsdc, paymentRequired })
+  assert.equal(result.source, 'paymentRequired')
+  assert.equal(result.amountAtomic, '5000')
+  for (const fields of [{ amount: '5001' }, { network: 'eip155:1' }, { asset: 'DAI' },
+    { scheme: 'upto' }, { payTo: 'receiver' }]) {
+    const conflict = preview({ ...withBase(fields), paymentRequired })
+    assert.equal(conflict.status, 'conflict')
+    assert.equal(conflict.amountAtomic, undefined)
+  }
+  const payee = withBase({ payTo: '0x1111111111111111111111111111111111111111' })
+  assert.equal(preview({ ...payee, paymentRequired: header(payee.quote) }).payeeFieldCompared, true)
+})
+
+test('two different prices, or identical duplicates, require clarification', () => {
+  assert.equal(preview(withBase({}, { amount: '1' })).status, 'ambiguous')
+  assert.equal(preview(withBase({}, {})).status, 'ambiguous')
+  assert.equal(preview(withBase({}, { asset: 'another' })).status, 'within_limit')
+})
+
+test('malformed options, headers, networks and nondecimal budgets stop the preview', () => {
+  for (const problem of [null, {}, [], { ...base, network: 'constructor' }, { ...base, network: '__proto__' },
+    { ...base, signed: 'unexpected' }, { ...base, quote: options() }, { ...base, quote: options(null) },
+    { ...base, quote: options(...Array(65).fill(first)) }, { ...base, quote: { ...base.quote, x402Version: 1 } },
+    withBase({ maxAmountRequired: '1' }), withBase({ payTo: '' }), withBase({ scheme: null }),
+    withBase({ amount: (2n ** 256n).toString() }), { ...solana, quote: options({ ...solana.quote.accepts[1], amount: (2n ** 64n).toString() }) },
+    ...['', 'junk', '{}', null, header({})].map(paymentRequired => ({ ...base, paymentRequired })),
+    ...[0, 0.1, '1e-2', '.1', '1.', '0.0000001', '00', '-0', '1,2', null].map(limitUsdc => ({ ...base, limitUsdc })),
+    ...['0', 1, '-1', '01', '+5', '1.0', '3e4', '', null].map(amount => withBase({ amount }))]) {
+    assert.equal(preview(problem).status, 'invalid')
+    assert.equal(preview(problem).spendingAuthorized, false)
+  }
+})
+
+test('command exit status matches the result without printing invalid input', () => {
+  const pass = cli(['check'], JSON.stringify(base))
+  assert.equal(pass.status, 0)
+  assert.deepEqual(JSON.parse(pass.stdout), preview(base))
+  const stop = cli(['check'], JSON.stringify({ ...base, limitUsdc: '0' }))
+  assert.equal(stop.status, 1)
+  const bad = cli(['check'], 'invalid text ' + 'q'.repeat(99000))
+  assert.equal(bad.status, 2)
+  assert.doesNotMatch(bad.stdout + bad.stderr, /invalid text/)
+})
+
+test('HTTP endpoint works with JSON only and caps both streamed and declared sizes', async () => {
+  const url = 'https://example.org/api/check'
+  const send = (body, extra = {}) => check(new Request(url, { method: 'POST', body,
+    headers: { 'Content-Type': 'application/json', ...extra } }))
+  const result = await send(JSON.stringify(solana))
+  assert.equal(result.status, 200)
+  assert.equal(result.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(await result.json(), preview(solana))
+  assert.equal((await send('[]')).status, 422)
+  assert.equal((await send('{')).status, 400)
+  assert.equal((await send('{}', { 'Content-Type': 'text/plain' })).status, 415)
+  assert.equal((await send('x'.repeat(98305))).status, 413)
+  assert.equal((await send('{}', { 'Content-Length': '98305' })).status, 413)
+  assert.equal((await check(new Request(url, { method: 'DELETE' }))).status, 405)
+  assert.equal((await (await check(new Request(url))).json()).costUsdc, '0')
+})
