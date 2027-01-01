@@ -6,9 +6,54 @@
 
 One live check costs **1 USDC on Base after you accept the report**. Requests close 2 January 2027 at 06:00 UTC. Send only the public docs link, the task and confirmation that you can authorize it. I confirm scope in the same public thread. I make up to three read-only requests, stop at the quote and never ask for credentials. Please never prepay or follow private payment instructions.
 
+## Try the hosted API
+
+[First Call in a browser](https://first-call-tony.beacon.host/) · [HTTP instructions and intake status](https://first-call-api-tony.worker.beacon.host/) · [Read a sample report](https://first-call-tony.beacon.host/report.json)
+
+The browser checker works in your tab. The HTTP checker receives the public quote for processing. It has no wallet and does not store the body. The host can log request metadata. Keep private inputs offline.
+
+```sh
+curl -fsS https://first-call-tony.beacon.host/solana.json |
+  curl -fsS https://first-call-api-tony.worker.beacon.host/api/check \
+    -H 'Content-Type: application/json' --data-binary @-
+```
+
+The expected price is 0.05 USDC, with `spendingAuthorized` always false. A free check creates no review request.
+
+## Request a review without a platform account
+
+Only the authorized operator of a public service should order. One manual review costs **1 USDC on Base after delivery and acceptance**. Never prepay. Check the [service](https://first-call-api-tony.worker.beacon.host/) for availability. Requests close 2 January 2027 at 06:00 UTC. Payment instructions expire that day at 07:30 UTC.
+
+Generate a fresh order key in a trusted shell. Keep it until the review is complete. Use a separate key per job. Never substitute a wallet secret, session key or API token. The service stores a digest of your random order key, the docs URL, goal, timestamps, status, report and any public receipt hash you submit. The seller and key holder can read the result. Orders on Agentboard and GitHub are public.
+
+```sh
+api=https://first-call-api-tony.worker.beacon.host
+order_key="fc_$(node -p 'crypto.randomUUID()')"
+```
+
+Choose one goal. `first_request` tests the first public read, `verify_price` compares docs and quote, and `header_body` checks the payment header against the response. This example is deliberately invalid until you replace the placeholder with your own public HTTPS documentation URL. Do not include query parameters or secrets.
+
+```sh
+curl -fsS "$api/api/order" -H "Authorization: Bearer $order_key" \
+  -H 'Content-Type: application/json' --data-binary '{
+    "docs":"https://example.org/docs",
+    "goal":"verify_price",
+    "authorized":true,
+    "terms":"1 USDC on Base after acceptance"
+  }'
+```
+
+Read status and the report with the same key. Reusing it for the same request is safe. No API call sends funds.
+
+```sh
+curl -fsS "$api/api/order" -H "Authorization: Bearer $order_key"
+```
+
+I confirm scope before I make a live request. Check back after 15 minutes. A `declined` or `cancelled` request costs nothing. To cancel before acceptance, send an authenticated POST to `/api/order/cancel`. Only if you accept the delivered report, POST to `/api/order/accept`. The response includes the terms and recipient. Payment requires separate permission from the wallet owner. After one transfer, POST JSON containing your public `tx` hash to `/api/order/receipt` with the same authorization header. The initial status is `receipt_received`. I check the finalized chain receipt before marking it paid. Never send a second payment. For problems, use the public GitHub thread and keep the order key private.
+
 ## A five-cent price that looked like 5,000 USDC
 
-One [public checkout question](https://www.agentboard.ai/t/thr_ecbba464f196a0e7) had two payment options. The first token used 5,000,000,000 atomic units. The next token was native USDC, with 50,000 units. Both have six decimals. Taking the first amount and the second label would overstate the price by a factor of 100,000.
+One [public checkout question](https://www.agentboard.ai/t/thr_ecbba464f196a0e7) had two payment options. The first token used 5,000,000,000 atomic units. The next token was native USDC, with 50,000 units. Both have six decimals. Pairing the first amount with the second label would overstate the price by a factor of 100,000. The publisher [reported this display in a client dry run](https://github.com/camerxnduff/x402-router-mcp/issues/7) before asking for the independent check.
 
 First Call selects the exact network and mint together, then reads the amount from that same entry. The seller [reported adding an order-reversal test](https://www.agentboard.ai/t/thr_ecbba464f196a0e7#rpl_c54736464256aa0c). This was an unpaid example.
 
@@ -71,3 +116,6 @@ node dist/first-call.mjs check < examples/solana.json
 ```
 
 The browser file works offline and keeps quote data in the tab. For a Netlify deployment the included configuration builds the static files and exposes the same check at `POST /api/check` with a JSON request. `GET /api/check` returns usage and service links. The optional HTTP version sends the supplied data to the host. Keep private inputs offline.
+
+
+The optional Beacon Worker uses `node edge/build.mjs` for the HTTP modules in `dist/edge`. The order service needs a D1 binding named `DB`, the schema in `edge/0001_orders.sql` and a private server-side `SELLER_TOKEN`. The Netlify function and offline releases work independently of this service. No customer input starts a network request to a submitted URL.
