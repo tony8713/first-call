@@ -40,12 +40,18 @@ function compare(data) {
   const totals = counts()
   const repeats = {both:0,one:0,neither:0}
   const excluded = {duplicate:[],missingBefore:[],missingAfter:[],groupConflict:[],unstable:[]}
+  const groupCoverage = new Map(groups.map(({group})=>[group,{seen:0,excludedBoth:0}]))
   const pairs = []
   for (const id of [...ids].sort()) {
     const [a,b] = [data.before,data.after].map(log=>log.filter(r=>r.id===id))
     const reason = a.length>1 || b.length>1 ? 'duplicate' : !a.length ? 'missingBefore' :
       !b.length ? 'missingAfter' : a[0].group!==b[0].group ? 'groupConflict' :
       [a[0],b[0]].some(({passed:p})=>Array.isArray(p)&&p.some(v=>v!==p[0])) ? 'unstable' : null
+    for (const label of new Set([...a,...b].map(row=>row.group))) {
+      const stats = groupCoverage.get(label)
+      stats.seen++
+      if (reason && a.length && b.length) stats.excludedBoth++
+    }
     if (reason) {
       excluded[reason].push(id)
       continue
@@ -75,7 +81,7 @@ function compare(data) {
   const coveragePassed = g ? coverage.bps>=g.minCoverageBps : null
   const gate = {verdict:!g?'unscored':coveragePassed&&!failedGroups.length?'pass':'fail',
     minCoverageBps:g?.minCoverageBps??null,failedGroups,coveragePassed}
-  return {pairs,report:{schema:'first-call/paired/v1',spendingAuthorized:false,coverage,excluded,totals,groups,gate,repeats}}
+  return {pairs,groupCoverage,report:{schema:'first-call/paired/v1',spendingAuthorized:false,coverage,excluded,totals,groups,gate,repeats}}
 }
 function add(parent,tag,value,cls='') {
   const node = document.createElement(tag)
@@ -84,7 +90,7 @@ function add(parent,tag,value,cls='') {
   parent.append(node)
   return node
 }
-function render({pairs,report},source) {
+function render({pairs,groupCoverage,report},source) {
   const {totals:t,coverage:c,gate,groups} = report
   el('source').textContent=source
   el('gate').textContent='GATE / '+gate.verdict.toUpperCase()
@@ -114,6 +120,12 @@ function render({pairs,report},source) {
     add(th,'small',group.verdict.replace('_',' '),group.verdict)
     for (const list of [group.lostIds,group.gainedIds]) add(tr,'td',list.join(', ')||'0')
     add(tr,'td',group.maxLosses??'Off')
+    const {seen,excludedBoth} = groupCoverage.get(group.group)
+    const scored = group.matched
+    const bps = Math.floor(10000*scored/seen)
+    const detail = add(el('groups'),'tr','','breakdown')
+    add(detail,'td',seen+' seen · '+scored+' scored ('+bps/100+'%) · '+
+      (seen-scored)+' excluded ('+excludedBoth+' in both logs)').colSpan=4
   }
   el('report').textContent=JSON.stringify(report,null,2)
 }
@@ -133,6 +145,15 @@ function load(limit) {
 }
 el('strict').onclick=()=>load(0)
 el('relax').onclick=()=>load(1)
+el('missing').onclick=()=>{
+  reset()
+  const after=rows('after').filter(row=>row.id!=='dispute')
+  after.find(row=>row.id==='tax').passed=[true,false]
+  const data={before:rows('before'),after,gate:{minCoverageBps:7500,maxLosses:{common:1,rare:1}}}
+  input.value=JSON.stringify(data,null,2)
+  render(compare(data),'LOCAL SAMPLE')
+  el('status').textContent='The gate passes at 75% coverage, but only 1 of 3 rare cases scored. Refund regressed, dispute is missing after, and tax has mixed results.'
+}
 input.oninput=()=>{
   reset()
   el('status').textContent='Showing the previous result. Editor changes are unsent.'

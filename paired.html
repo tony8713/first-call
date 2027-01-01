@@ -35,8 +35,9 @@
         <tbody id="groups"></tbody>
       </table>
       <p class="fine">Each group has its own limit. Gains never offset losses. A group without matched cases fails a configured gate.</p>
-      <div class="samples"><button id="strict">Load sample</button><button id="relax">Allow 1 rare loss</button></div>
-      <p class="fine">Both buttons replace the editor with a local example.</p>
+      <p class="fine">Each group counts distinct IDs seen in either log. IDs that change groups count as excluded in both groups, so totals can overlap. The coverage threshold applies to the whole run.</p>
+      <div class="samples"><button id="strict">Load sample</button><button id="relax">Allow 1 rare loss</button><button id="missing">Missing cases</button></div>
+      <p class="fine">All three buttons replace the editor with a local example.</p>
     </section>
   </div>
   <p class="fine" role="status" id="status"></p>

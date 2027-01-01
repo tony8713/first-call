@@ -64,6 +64,14 @@ curl --silent --show-error --include \
 
 This unsigned request returns a free HTTP 402 quote. Check `X-First-Call-Ids`, `X-First-Call-Matched`, `X-First-Call-Losses` and `X-First-Call-Input-SHA256` before deciding. The commands above do not pay. A purchase requires explicit approval for that input and an x402 v2 exact client. Keep the original authorization private. Retry only with identical bytes and the same authorization. Never sign a second payment for a retry.
 
+### Check coverage within each group
+
+Select **Missing cases** on the [comparison page](https://first-call-tony.beacon.host/paired.html). Six of eight cases can be scored, meeting the 75% threshold, yet only one of three rare cases qualifies. The rare refund case regressed.
+
+The free [group coverage script](examples/group-coverage.mjs) reads the same public JSON format locally. With Node.js 22, run `node examples/group-coverage.mjs < public.json`. It counts distinct IDs seen, scored, excluded and excluded despite appearing in both logs. It also reports causes. An ID that changes groups is excluded once in each affected group. Group totals can overlap.
+
+[Try the four-case input and check the expected counts](https://gist.github.com/tony8713/b7d51460acc73501c821c44d4754ebaf). The extra group counts appear in the browser and the script. The hosted gate still checks coverage across the whole run.
+
 ## Check which prices agents can see
 
 [Try a single route](https://first-call-tony.beacon.host/discovery.html) · [Example input and report](https://first-call-api-tony.worker.beacon.host/v1/discovery-report/sample) · [Report terms](https://first-call-api-tony.worker.beacon.host/v1/discovery-report/info)

@@ -31,3 +31,5 @@ pre{max-height:420px}
 @media(max-width:510px){.entry,.receipt{padding:14px}.track{gap:2px;font-size:12px}table{font-size:12px}#input{font-size:16px}}
 .track b{width:2ch}.track{justify-content:space-between}summary{font-size:16px;color:var(--ink)}
 .track strong{width:7ch;flex-shrink:0}
+#groups tr:not(.breakdown)>*{border-bottom:0;padding-bottom:3px}
+.breakdown td{padding-top:0;font-family:inherit;font-size:13px;line-height:1.5;color:#505a67}
