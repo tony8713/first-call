@@ -14,3 +14,5 @@ Use when asked to explain a price or compare public quote fields. The price chec
 5. Report the network, matching asset, atomic and displayed amount, limit, any discrepancy and the scope. Stop at the quote. A price preview never authorizes spending. Do not sign, buy, retry a payment or substitute another token.
 
 Use `node first-call.mjs sample` for a two-asset example. If asked about the optional live review, `node first-call.mjs offer` prints its terms and public request links. Confirm availability on the listing. Sending a request is separate from this local check.
+
+To compare checkout results offline, use `node first-call.mjs compare price-tests.json < results.json`. Use only a local fixture file and the buyer's own price preview outputs keyed by case ID. Each output contains `status`, `selectedIndex`, `amountUsdc` and `spendingAuthorized`. The eight-case sample is free. The same command accepts the full 64-case v1 file if the buyer already has it. Never pass test inputs to payment code. Return the count and any differences. A comparison never authorizes a purchase.

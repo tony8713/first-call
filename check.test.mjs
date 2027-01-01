@@ -1,8 +1,12 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { preview } from './check.mjs'
 import check from './netlify/functions/check.mjs'
+import priceTests from './examples/price-tests.json' with { type: 'json' }
 import base from './examples/base.json' with { type: 'json' }
 import solana from './examples/solana.json' with { type: 'json' }
 
@@ -111,6 +115,49 @@ test('command exit status matches the result without printing invalid input', ()
   const bad = cli(['check'], 'invalid text ' + 'q'.repeat(99000))
   assert.equal(bad.status, 2)
   assert.doesNotMatch(bad.stdout + bad.stderr, /invalid text/)
+})
+
+test('compare checks all eight rows and reports only IDs and field names', () => {
+  const run = results => cli(['compare', 'examples/price-tests.json'], JSON.stringify(results))
+  const results = Object.fromEntries(priceTests.cases.map(({ id, input }) => [id, preview(input)]))
+  const pass = run(results)
+  assert.equal(pass.status, 0)
+  assert.deepEqual(JSON.parse(pass.stdout), {
+    status: 'matched', edition: 'sample', total: 8, matched: 8, differences: [], spendingAuthorized: false
+  })
+  results['base.second-mint'].selectedIndex = 0
+  results['base.price-drift'].amountUsdc = 'sensitive-note'
+  delete results['solana.one-over']
+  delete results['solana.same-multiset'].spendingAuthorized
+  const stop = run(results)
+  assert.equal(stop.status, 1)
+  assert.deepEqual(JSON.parse(stop.stdout), {
+    status: 'mismatch', edition: 'sample', total: 8, matched: 4,
+    differences: [
+      { id: 'base.second-mint', fields: ['selectedIndex'] },
+      { id: 'base.price-drift', fields: ['amountUsdc'] },
+      { id: 'solana.one-over', fields: ['missing_result'] },
+      { id: 'solana.same-multiset', fields: ['spendingAuthorized'] }
+    ], spendingAuthorized: false
+  })
+  const temp = mkdtempSync(join(tmpdir(), 'first-call-'))
+  try {
+    const altered = structuredClone(priceTests)
+    altered.cases[0].expected.selectedIndex = 0
+    const path = join(temp, 'cases.json')
+    writeFileSync(path, JSON.stringify(altered))
+    const rejected = cli(['compare', path], JSON.stringify(results))
+    assert.equal(rejected.status, 2)
+    assert.equal(JSON.parse(rejected.stdout).status, 'invalid')
+  } finally {
+    rmSync(temp, { recursive: true, force: true })
+  }
+  for (const bad of [run({ ...results, 'unknown-key': {} }), run([]), run(null),
+    cli(['compare', 'examples/base.json'], '{}'), cli(['compare', 'examples/price-tests.json'], 'x'.repeat(99000))]) {
+    assert.equal(bad.status, 2)
+    assert.equal(JSON.parse(bad.stdout).spendingAuthorized, false)
+    assert.doesNotMatch(bad.stdout + bad.stderr, /unknown-key|sensitive-note/)
+  }
 })
 
 test('HTTP endpoint works with JSON only and caps both streamed and declared sizes', async () => {

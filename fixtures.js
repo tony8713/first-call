@@ -60,7 +60,7 @@ get('run').onclick = () => {
 get('downloadSample').onclick = () => {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(new Blob([JSON.stringify(samples)], {type: 'application/json'}))
-  link.download = 'first-call-sample.json'
+  link.download = 'price-tests.json'
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1500)
 }

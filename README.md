@@ -17,6 +17,31 @@ The complete dataset has 64 synthetic price-display inputs and expected results 
 
 Each network has four sample cases and 28 additional cases. The [coverage file](examples/coverage.json) lists scenario IDs by topic. For example, `base.identical-options` has two identical 0.05 USDC offers. The preview must return `ambiguous` with no amount and no selected index. This worked example comes from the full set and is separate from the sample file.
 
+### Compare your client's results offline
+
+Download [the standalone Node command](https://github.com/tony8713/first-call/releases/latest/download/first-call.mjs) and [the free sample](https://github.com/tony8713/first-call/releases/latest/download/price-tests.json). Check their [SHA256SUMS](https://github.com/tony8713/first-call/releases/latest/download/SHA256SUMS). Use Node.js 22.14 or newer.
+
+For each `id`, pass the corresponding `input` to your own price preview with payments disabled. Save one JSON object keyed by those IDs. Keep amounts as decimal strings, missing selections as null, and report the actual authorization flag. This single entry illustrates the shape of `results.json`.
+
+```json
+{
+  "base.second-mint": {
+    "status": "within_limit",
+    "selectedIndex": 1,
+    "amountUsdc": "0.05",
+    "spendingAuthorized": false
+  }
+}
+```
+
+```sh
+node first-call.mjs compare price-tests.json < results.json
+```
+
+The same command accepts the complete download in place of the sample. Keep the original field order in the fixture file. First Call checks the dataset against the two published v1 digests. A partial result produces a list of missing case IDs. A disagreement lists the differing fields. The output omits the supplied values. The exit status is 0 on a match, 1 for differences and 2 for invalid input. No network access or signing is required.
+
+### Run the reference preview from source
+
 The eight examples in the sample file run locally. From the project directory, compare the four expected fields with First Call's output. To test a different client, replace the `preview` call with an adapter to its price display code. Never pass these synthetic inputs to a wallet.
 
 ```sh
