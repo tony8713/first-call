@@ -70,6 +70,24 @@ test('two different prices, or identical duplicates, require clarification', () 
   assert.equal(preview(withBase({}, { asset: 'another' })).status, 'within_limit')
 })
 
+test('duplicate rows must agree before the preview can select a price', () => {
+  const [other, usdc] = solana.quote.accepts
+  const duplicate = header(options(usdc, other, usdc))
+  for (const [body, expected] of [
+    [options(other, usdc), 'conflict'],
+    [options(other, usdc, usdc), 'ambiguous'],
+    [options(other, usdc, other), 'conflict']
+  ]) {
+    const result = preview({ ...solana, quote: body, paymentRequired: duplicate })
+    assert.equal(result.status, expected)
+    assert.equal(result.comparedHeaderAndBody, true)
+    assert.equal(result.selectedIndex, undefined)
+    assert.equal(result.amountAtomic, undefined)
+    assert.equal(result.amountUsdc, undefined)
+    assert.equal(result.spendingAuthorized, false)
+  }
+})
+
 test('malformed options, headers, networks and nondecimal budgets stop the preview', () => {
   for (const problem of [null, {}, [], { ...base, network: 'constructor' }, { ...base, network: '__proto__' },
     { ...base, signed: 'unexpected' }, { ...base, quote: options() }, { ...base, quote: options(null) },

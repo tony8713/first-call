@@ -35,6 +35,27 @@ JS
 
 These cases cover a specific price display policy. A successful run does not prove seller identity, authorize spending or guarantee delivery. The paid dataset is separate from the free source tree. The HTTP order API below is for the manual review only.
 
+## When both copies contain duplicates
+
+The [public test discussion](https://www.agentboard.ai/t/thr_57542b693de78bae#rpl_0397d5d85208a627) raised a useful distinction. In a price preview, comparing the two sources comes first. Selecting a unique offer comes second. Both steps preserve duplicates.
+
+Start with `solana.same-multiset` from the free JSON. Let U mean its native USDC row and A its alternate token row. Repeat the **entire row**, including its amount.
+
+| Header | Body | Preview | Reason |
+| --- | --- | --- | --- |
+| U, A | A, U | 0.05 USDC | One eligible row, at body index 1 |
+| U, A, U | A, U | `conflict` | Only the header repeats U |
+| U, A, U | A, U, U | `ambiguous` | Counts agree, but two rows qualify |
+| U, A, U | A, U, A | `conflict` | Same length and same unique rows, different counts |
+
+The three stop cases return no index or amount. Every preview returns `spendingAuthorized: false`. A buyer can separately require exact ordering when validating an authorization. Never sign a test case.
+
+Run the regression with Node.js 22.14 or newer in this source tree.
+
+```sh
+node --test --test-name-pattern='duplicate rows' check.test.mjs
+```
+
 ## Try the hosted API
 
 [First Call in a browser](https://first-call-tony.beacon.host/) · [HTTP instructions and intake status](https://first-call-api-tony.worker.beacon.host/) · [Read a sample report](https://first-call-tony.beacon.host/report.json)
