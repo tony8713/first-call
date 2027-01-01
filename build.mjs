@@ -55,7 +55,13 @@ const casePage = (await source('fixtures.html')).replace('@JS_HASH@', digest(fix
   .replace('@COVERAGE_ROWS@', () => counts).replace('@CASE_LIST@', () => caseList)
   .replace('@WORKED_EXAMPLE@', () => html(JSON.stringify(coverage.workedExample, null, 2)))
   .replace('@CSS_HASH@', digest(fixtureStyle, 'base64')).replace('@CSS@', () => fixtureStyle).replace('@SCRIPT@', () => fixtureScript)
+const discoveryScript = '"use strict"\n' + await source('discovery.js')
+const discoveryStyle = css + '\n' + await source('discovery.css')
+if (/<\/script/i.test(discoveryScript) || /<\/style/i.test(discoveryStyle)) throw new Error('Unexpected markup')
+const discoveryPage = (await source('discovery.html')).replace('@JS_HASH@', digest(discoveryScript, 'base64'))
+  .replace('@CSS_HASH@', digest(discoveryStyle, 'base64')).replace('@CSS@', () => discoveryStyle).replace('@SCRIPT@', () => discoveryScript)
 const files = {
+  'discovery.html': discoveryPage,
   'fixtures.html': casePage,
   'coverage.json': JSON.stringify(coverage),
   'price-tests.json': JSON.stringify(freeTests),

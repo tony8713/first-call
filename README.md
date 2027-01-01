@@ -8,6 +8,34 @@ One live check costs **1 USDC on Base after you accept the report**. Requests cl
 
 [Connect over MCP](#connect-an-agent-over-mcp) · [Run the free examples](https://first-call-tony.beacon.host/fixtures.html)
 
+## Check which prices agents can see
+
+[Try a single route](https://first-call-tony.beacon.host/discovery.html) · [Example input and report](https://first-call-api-tony.worker.beacon.host/v1/discovery-report/sample) · [Report terms](https://first-call-api-tony.worker.beacon.host/v1/discovery-report/info)
+
+An agent can see that your API charges for a route and still miss its price. In the sample, `price.currency` is `USDC` on the news route. Change that field to `USD` for a dollar price and the discovery hint becomes `0.01 USD`. Keep the USDC settlement asset in the payment protocol metadata.
+
+This independent model reproduces price, protocol and authentication hints for supported inputs in AgentCash discovery 1.7.5 at layer 2. It also lists warning codes, likely causes and suggested fixes. It does not fetch URLs, resolve schemas, test a service or check payment settlement.
+
+Use only public OpenAPI 3.0 or 3.1 JSON. Include `info.title`, `info.version`, inline paths and applicable security declarations. Remove credentials, private examples and customer data. For a **free preview**, send one operation.
+
+```sh
+curl --silent --show-error --fail-with-body \
+  --header 'Content-Type: application/json' \
+  --data-binary @one-operation.json \
+  https://first-call-api-tony.worker.beacon.host/v1/discovery-preview
+```
+
+For **2 to 320 operations** in up to 800 KiB, include at least one with payment metadata. This unsigned request returns a free HTTP 402 quote with `X-First-Call-Operations`, `X-First-Call-Paid`, `X-First-Call-Visible` and `X-First-Call-Input-SHA256` headers. The counts tell you how many prices are missing before you decide to buy.
+
+```sh
+curl --silent --show-error --include \
+  --header 'Content-Type: application/json' \
+  --data-binary @public-api.json \
+  https://first-call-api-tony.worker.beacon.host/v1/discovery-report
+```
+
+One batch report costs **0.10 native USDC on Base**. The commands above cannot pay. Get explicit purchase approval for this batch before using an x402 v2 exact client. Keep the original bytes and authorization private. If the response is lost, retry only those same bytes and the same signature. Never sign twice for a retry. Save the JSON response. Check the receipt separately before counting any settlement.
+
 ## Offline price tests
 
 - [Run eight cases in your browser](https://first-call-tony.beacon.host/fixtures.html) · [WebKit results and screenshots](examples/webkit.md)

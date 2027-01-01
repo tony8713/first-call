@@ -1,0 +1,9 @@
+.samples button[aria-pressed=true]{background:var(--lime)}
+#run{margin-top:15px}
+#status:empty{margin:0}
+#amount{font-size:clamp(36px,5vw,64px)}
+#state{white-space:nowrap}
+.receipt,.order div{overflow-wrap:anywhere;min-width:0}
+#curl{color:var(--ink);margin-top:12px;user-select:all}
+#spec{white-space:pre}
+@media(max-width:510px){.entry,.receipt{padding:16px}#spec{font-size:12px}.foot{flex-wrap:wrap}}

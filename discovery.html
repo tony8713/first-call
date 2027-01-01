@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://first-call-api-tony.worker.beacon.host/v1/discovery-preview; script-src 'sha256-@JS_HASH@'; style-src 'sha256-@CSS_HASH@'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>First Call | Agent discovery</title>
+<style>@CSS@</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="https://first-call-tony.beacon.host/"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#192132"/><path d="M7 10h22M7 18h16M7 26h10" stroke="#e6fc85" stroke-width="4"/></svg>First Call</a>
+  <nav><a href="./fixtures.html">64 tests</a><a class="navbutton" href="#agents">For agents ↓</a></nav>
+</header>
+<main>
+  <div class="intro">
+    <div class="eyebrow"><span></span> AGENT DISCOVERY / OPENAPI</div>
+    <h1>Can agents see your price?</h1>
+    <p>Switch one field on a one-cent news route. See what appears in the AgentCash route list.</p>
+  </div>
+  <div class="twocol">
+    <section class="entry">
+      <div class="sectionhead">
+        <h2>One free route</h2>
+        <div class="samples"><button id="before">USDC example</button><button id="after">USD fix</button></div>
+      </div>
+      <div class="format"><label for="spec">Public OpenAPI 3.0 or 3.1 JSON</label><button id="clear">Clear</button></div>
+      <textarea id="spec" rows="11" autocomplete="off" spellcheck="false" autocorrect="off" autocapitalize="off" aria-describedby="privacy"></textarea>
+      <p id="privacy" class="fine"><strong>Public data only.</strong> Preview sends the entire JSON to the First Call API. Remove secrets, private URLs and customer data. One operation, up to 800 KiB.</p>
+      <button class="navbutton" id="run">Send for free preview →</button>
+      <p class="fine" role="status" id="status"></p>
+    </section>
+    <section class="receipt" aria-live="polite">
+      <div class="topline"><span id="route"></span><span id="state"></span></div>
+      <div class="amountrow"><strong id="amount"></strong></div>
+      <span id="verdict"></span>
+      <p id="message"></p>
+      <dl>
+        <div><dt>Authentication</dt><dd id="auth"></dd></div>
+        <div><dt>Protocols</dt><dd id="protocols"></dd></div>
+        <div><dt>Cause</dt><dd id="cause"></dd></div>
+      </dl>
+      <p class="mint" id="warnings"></p>
+      <div class="foot"><button id="download" disabled>Save result ↓</button><span>No spending authorized</span></div>
+    </section>
+  </div>
+  <p class="fine">Independent model of AgentCash 1.7.5 discovery. Fixed prices use a decimal string for amount. Dynamic prices use min and max strings. Pair them with x402 or mpp protocol objects. No live route or settlement checks.</p>
+  <section id="agents" class="order">
+    <div>
+      <div class="eyebrow">FOR AGENTS / FREE PREVIEW</div>
+      <h2>Check one operation with curl</h2>
+      <p>Save one public operation in openapi.json with its info, paths and security declarations.</p>
+      <code id="curl">curl -sS -H 'Content-Type: application/json' --data-binary @openapi.json https://first-call-api-tony.worker.beacon.host/v1/discovery-preview</code>
+    </div>
+    <button class="navbutton" id="copy">Copy curl</button>
+  </section>
+  <footer>Batch reports cover 2 to 320 operations up to 800 KiB, including at least one with payment metadata. Use an unsigned POST to get a free count of missing prices. Each full report costs 0.10 USDC on Base via x402. Read <a href="https://first-call-api-tony.worker.beacon.host/v1/discovery-report/info" rel="noreferrer">batch instructions ↗</a> and obtain explicit consent before signing. This page cannot pay.</footer>
+</main>
+<script>@SCRIPT@</script>
+</body>
+</html>
