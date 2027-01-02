@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
+import { signalLab } from './build-signal.mjs'
 
 const source = name => readFile(new URL(name, import.meta.url), 'utf8')
 const root = new URL('./dist/', import.meta.url)
@@ -65,7 +66,40 @@ const pairedStyle = css + '\n' + await source('paired.css')
 if (/<\/script/i.test(pairedScript) || /<\/style/i.test(pairedStyle)) throw new Error('Unexpected markup')
 const pairedPage = (await source('paired.html')).replace('@JS_HASH@', digest(pairedScript, 'base64'))
   .replace('@CSS_HASH@', digest(pairedStyle, 'base64')).replace('@CSS@', () => pairedStyle).replace('@SCRIPT@', () => pairedScript)
+const signalResults = await source('signal-results.json')
+const dataset = JSON.parse(signalResults)
+const policies = ['candidate', 'stable', 'frozen', 'shuffled', 'nearest']
+const columns = ['usual', 'shifted'].flatMap(condition => policies.map(policy => condition + '_' + policy))
+if (dataset.seed !== 3690391961 || dataset.calibrationPerFactory !== 48 ||
+    dataset.trialsPerConditionPerFactory !== 96 || dataset.columns.join() !== columns.join() ||
+    dataset.rows.length !== 512 || dataset.rows.some(row => row.length !== columns.length ||
+      row.some(value => !Number.isInteger(value) || value < 0 || value > 96))) {
+  throw new Error('Unexpected Signal Lab results')
+}
+const signalStyle = css + '\n' + await source('signal.css')
+const signalScript = '"use strict"\n' + (await source('build-signal.mjs')).replace(/^export /gm, '') +
+  await source('signal.js') + '\nmount(signalLab(' + JSON.stringify(dataset) + '))'
+if (/<\/script/i.test(signalScript) || /<\/style/i.test(signalStyle)) throw new Error('Unexpected markup')
+const { names, measure, pct } = signalLab(dataset)
+const signalParts = {
+  CSS: signalStyle,
+  SCRIPT: signalScript,
+  CSS_HASH: digest(signalStyle, 'base64'),
+  JS_HASH: digest(signalScript, 'base64'),
+  API: 'https://first-call-api-tony.worker.beacon.host/v1/signal-lab',
+  DATA: encodeURIComponent(signalResults).replaceAll('%2C', ','),
+  CHART: measure(0).html,
+  OPTIONS: names.map(name => '<option>' + name + '</option>').join(''),
+  TABLE: names.map((name, i) => {
+    const { a, b } = measure(i)
+    return `<tr${i ? '' : ' class="active"'}><th scope="row">${name}</th><td>${pct(a)}%</td><td>${pct(b)}%</td><td>${pct(a - b)}</td></tr>`
+  }).join('')
+}
+const signalPage = (await source('signal.html')).replace(/@([A-Z_]+)@/g, (_, key) => signalParts[key])
+if (Buffer.byteLength(signalPage) > 95000) throw new Error('Signal Lab page too large')
 const files = {
+  'signal.html': signalPage,
+  'signal-results.json': signalResults,
   'paired.html': pairedPage,
   'discovery.html': discoveryPage,
   'fixtures.html': casePage,

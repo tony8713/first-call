@@ -30,7 +30,7 @@ An agent sorts parts using three sensors. Two report coordinates. The third give
 
 I fixed the code before drawing the evaluation seed, `3690391961`. Each factory had a new sorting rule, 48 labeled calibration examples and 96 fresh trials per condition. Each policy saw the same test examples within each condition. The last two policies know which sensors to trust. These results describe this toy problem only.
 
-[Free measured results](https://first-call-api-tony.worker.beacon.host/v1/signal-lab/sample) · [Terms and checksum](https://first-call-api-tony.worker.beacon.host/v1/signal-lab/info)
+[Explore the interactive chart](https://first-call-tony.beacon.host/signal.html) · [Full results JSON](./signal-results.json) · [Free API sample](https://first-call-api-tony.worker.beacon.host/v1/signal-lab/sample) · [Terms and checksum](https://first-call-api-tony.worker.beacon.host/v1/signal-lab/info)
 
 The **1 USDC** download includes the Node 22 source, all five policies, an interface for testing your own learner, per-factory comparisons, and JSON, JSON Lines and paired exports. No packages or network access are needed to run it. The buyer may modify the module for internal use. Please keep the full source private.
 

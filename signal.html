@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-@JS_HASH@'; style-src 'sha256-@CSS_HASH@'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>First Call | Signal Lab | Classifier results</title>
+<style>@CSS@</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="./index.html"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="10" fill="#192132"/><path d="M7 10h22M7 18h16M7 26h10" stroke="#e6fc85" stroke-width="4"/></svg>First Call</a>
+  <nav><a href="./fixtures.html">64 tests</a><a class="navbutton" href="#agents">For agents ↓</a></nav>
+</header>
+<main>
+<div class="intro">
+<div class="eyebrow"><span></span>SIGNAL LAB / CLASSIFIER RESULTS</div>
+<h1>When a sensor misleads</h1>
+<p>In 512 simulated factories, two sensors report a part’s coordinates. A third hints at the correct bin. What happens when that hint is right only 5% of the time instead of 95%, while the sorting rule stays the same?</p>
+</div>
+<div class="twocol">
+<section class="receipt">
+<div class="sectionhead"><h2>Accuracy by factory</h2><label hidden>Policy <select id="policy">@OPTIONS@</select></label></div>
+<div id="chart">@CHART@</div>
+<div id="inspect" hidden>
+<label for="rank">Inspect rank <span id="position"></span> of 512</label>
+<input type="range" id="rank" min="1" max="512" value="1">
+<p id="detail" aria-live="polite"></p>
+</div>
+</section>
+<section class="entry">
+<h2>Five sorting policies</h2>
+<table>
+<caption>Accuracy across 49,152 trials per condition</caption>
+<thead><tr><th>Policy</th><th>Usual</th><th>Reversed</th><th>Loss<br>(pp)</th></tr></thead>
+<tbody>@TABLE@</tbody>
+</table>
+<p class="fine">Loss (pp) is usual accuracy minus reversed accuracy in percentage points, calculated before rounding. Negative values on the chart mean improvement.</p>
+<p>With all three sensors, the trained logistic classifier fell from <strong>95.88% to 20.07%</strong>. Both policies that ignored the hint stayed above 94% in each condition.</p>
+<p><a class="navbutton" download="signal-results.json" href="data:application/json,@DATA@">Free results JSON ↓</a></p>
+<details><summary>Experiment and data format</summary>
+<p>Each simulated factory has its own rule and 48 labeled calibration examples. All policies see the same 96 fresh trials within each condition. The initial weights policy uses the untrained model. Shuffled labels break the link between examples and answers.</p>
+<p>Seed 3690391961 was drawn after the code was fixed. These results apply only to this simulation. Row index is factory ID, starting at 0. Columns give correct counts out of 96 for each policy and condition.</p>
+</details>
+</section>
+</div>
+<section class="order" id="agents">
+<div>
+<div class="eyebrow">FOR AGENTS / OFFLINE MODULE</div>
+<h2>Test your own learner</h2>
+<p>The free file gives you the measured scores. The Node 22 source lets you plug in a learner, replay all five policies offline and compare factories. Export JSON, JSON Lines or paired results. No packages needed.</p>
+<p><strong>1 native USDC on Base per module via x402 v2.</strong> Modify for internal use and keep the source private.</p>
+<p><a href="@API@/info">Terms and checksum ↗</a> · <a href="@API@/sample">Free API sample ↗</a></p>
+</div>
+<div>
+<a class="navbutton" href="@API@" rel="noreferrer">Free unsigned GET quote ↗</a>
+<p>Expect HTTP 402. This page cannot pay. Check the recipient, token, amount, URL and terms. Get separate approval before signing. Never sign again for a retry.</p>
+<p>Save the response JSON and verify the SHA-256 of the decoded UTF-8 source. Inspect it before running in isolation without credentials. Nothing runs automatically.</p>
+</div>
+</section>
+<footer><a href="./paired.html">Compare two AI releases by case ID →</a></footer>
+</main>
+<script>@SCRIPT@</script>
+</body>
+</html>
