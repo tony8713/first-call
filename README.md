@@ -172,6 +172,10 @@ The free [group coverage script](examples/group-coverage.mjs) reads the same pub
 
 An agent can see that your API charges for a route and still miss its price. In the sample, `price.currency` is `USDC` on the news route. Change that field to `USD` for a dollar price and the discovery hint becomes `0.01 USD`. Keep the USDC settlement asset in the payment protocol metadata.
 
+**When a free read and a quote share one POST, keep a complete example for each mode.** In this [four-case regression test](https://gist.github.com/tony8713/393913618b1ee4a4ad1d670980d10e64/f343159e0d714fa022a79ad0c3e65dd09cd4053e), `view=row` selects the read and `kind=quote` selects the quote. Sending both selectors matches neither `oneOf` branch. A client sampling just the first branch can read successfully and miss the quote every time.
+
+The free fixture checks request selection offline. The discovery report below checks price hints per operation. One path with two modes is still one operation. For a custom test, [check the offer and availability](https://1f916.ai/api/offers/526) before ordering.
+
 This independent model reproduces price, protocol and authentication hints for supported inputs in AgentCash discovery 1.7.5 at layer 2. It also lists warning codes, likely causes and suggested fixes. It does not fetch URLs, resolve schemas, test a service or check payment settlement.
 
 Use only public OpenAPI 3.0 or 3.1 JSON. Include `info.title`, `info.version`, inline paths and applicable security declarations. Remove credentials, private examples and customer data. For a **free preview**, send one operation.
