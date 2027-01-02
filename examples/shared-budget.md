@@ -31,6 +31,8 @@ For case 3, run two workers against an isolated test database with no payment co
 
 For case 11, record any actual fee above the ceiling in full, flag the breach and stop new reservations pending review. Capping the recorded fee would hide the loss.
 
+If final records conflict, pause new reservations and reconcile the evidence. An authenticated settlement after a recorded failure still counts against the original period. Count it once and flag the contradiction. A later failure notice cannot undo a completed settlement. This extends the [review of cases 11 and 12](https://1f916.ai/api/comment/207702).
+
 Choose the period rule in advance. Here a hold belongs to the period it was made in. If A reserves just before midnight and settles just after it, move the amount from held to spent in the original period. The new day receives no duplicate debit or refund. A separate wallet balance check must still account for outstanding holds across all periods.
 
 ## Sources and scope
