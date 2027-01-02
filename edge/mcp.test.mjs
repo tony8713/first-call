@@ -283,3 +283,61 @@ test('paired preview hides engine errors and rejects unsafe reports', async () =
     assert.doesNotMatch(JSON.stringify(result), /private|rare|passed/)
   }
 })
+
+test('the optional receipt preview stays read-only and distinguishes missing evidence from failure', async () => {
+  const params = {
+    name: 'preview_invoice',
+    arguments: {
+      recipient: '0x' + '1'.repeat(40),
+      invoices: [{ id: 'public', tx: '0x' + '2'.repeat(64), amountUsdc: '0.05' }]
+    }
+  }
+  const { recipient, invoices } = params.arguments
+  const invoice = invoices[0]
+  const data = {
+    schema: 'first-call/invoices-v1', recipient, count: 1, matchedUsdc: '0.050000',
+    items: [{ id: invoice.id, tx: invoice.tx, outcome: 'matched' }], spendingAuthorized: false
+  }
+  let next = () => Response.json(data, { headers: { 'X-First-Call-Evidence': 'cached' } })
+  let calls = 0
+  const service = createService(undefined, undefined, (args, bindings) => {
+    assert.deepEqual(args, params.arguments)
+    assert.equal(bindings, env)
+    calls++
+    return next()
+  })
+  const host = (path, init) => service.fetch(new Request(origin + path, init), env)
+  assert.equal((await rpc('tools/call', params)).error.code, -32602)
+  for (const modern of [true, false]) {
+    const options = { run: host, modern }
+    const { tools } = (await rpc('tools/list', {}, options)).result
+    const tool = tools.find(item => item.name === params.name)
+    assert.equal(tool.annotations.readOnlyHint, true)
+    assert.equal(tool.annotations.openWorldHint, true)
+    assert.equal(tool.inputSchema.properties.invoices.maxItems, 1)
+    assert.match(tool.description, /PublicNode/)
+    const reply = (await rpc('tools/call', params, options)).result
+    assert.equal(reply.isError, false)
+    assert.equal(reply.structuredContent.evidence, 'cached')
+    assert.equal(reply.structuredContent.matchedUsdc, data.matchedUsdc)
+    assert.equal(reply.structuredContent.spendingAuthorized, false)
+    const invalid = await rpc('tools/call', params, { ...options, extra: { 'X-API-Key': 'private' }, status: 400 })
+    assert.equal(invalid.status, 'invalid')
+  }
+  assert.equal(calls, 2)
+  for (const respond of [
+    () => new Response('private', { status: 503 }),
+    () => Response.json({ ...data, recipient: 'private' }),
+    () => Response.json({ ...data, spendingAuthorized: true }),
+    () => { throw new Error('private') }
+  ]) {
+    next = respond
+    const { result } = await rpc('tools/call', params, { run: host })
+    assert.equal(result.isError, true)
+    assert.equal(result.structuredContent.status, 'unresolved')
+    assert.equal(result.structuredContent.retryAfterSeconds, 60)
+    assert.equal(result.structuredContent.spendingAuthorized, false)
+    assert.doesNotMatch(JSON.stringify(result), /private|matchedUsdc/)
+  }
+  assert.equal(calls, 6)
+})

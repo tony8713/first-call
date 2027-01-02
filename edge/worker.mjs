@@ -64,7 +64,7 @@ function publicDocs(input) {
   }
 }
 
-async function jsonBody(request, max) {
+async function jsonBody(request, max, invoice) {
   if (request.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json' ||
       request.headers.has('Content-Encoding') || !request.body || Number(request.headers.get('Content-Length')) > max) return null
   const reader = request.body.getReader()
@@ -81,7 +81,12 @@ async function jsonBody(request, max) {
       all.set(value, offset)
       offset += value.length
     }
-    const parsed = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(all.subarray(0, offset)))
+    const source = new TextDecoder('utf-8', { fatal: true }).decode(all.subarray(0, offset))
+    const parsed = JSON.parse(source)
+    if (invoice && parsed?.method === 'tools/call' && parsed.params?.name === 'preview_invoice') {
+      const fields = text => text.replace(/"(?:[^"\\]|\\.)*"/g, '').split(':').length
+      if (fields(source) !== fields(JSON.stringify(parsed))) return null
+    }
     return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null
   } catch {
     return null
@@ -178,7 +183,7 @@ async function seller(request, env, key, now) {
   return write.meta.changes ? respond({ status: body.status }) : error('State changed.', 409)
 }
 
-export function createService(analyze, compare) {
+export function createService(analyze, compare, invoice) {
   return {
     async fetch(request, env) {
       const url = new URL(request.url)
@@ -187,7 +192,8 @@ export function createService(analyze, compare) {
       if (url.search) return error('Use a JSON body and keep credentials out of URLs.')
       if (['/mcp', '/mcp/server-card', '/.well-known/mcp/server-card.json',
         '/.well-known/ai-catalog.json', '/.well-known/ard.json'].includes(path)) {
-        return mcp(request, jsonBody, analyze, compare)
+        if (typeof invoice !== 'function') return mcp(request, jsonBody, analyze, compare)
+        return mcp(request, (req, max) => jsonBody(req, max, true), analyze, compare, args => invoice(args, env))
       }
       if (path === '/api/check') return check(request)
       if ((path === '/' || path === '/offer.json') && request.method === 'GET') return respond(instructions(env, now))

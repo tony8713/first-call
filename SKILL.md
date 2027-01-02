@@ -39,4 +39,6 @@ When asked to check receipt evidence and authorized to share public data, use th
 
 POST `recipient` and an `invoices` array containing one public entry to `https://first-call-api-tony.worker.beacon.host/v1/invoice-preview` for free. Use lowercase Base addresses, a synthetic `id`, a lowercase transaction hash in `tx`, a positive decimal string in `amountUsdc` and optionally `from`. Report the outcome, exact matched amount, block and log index. A 503 leaves the invoice unresolved. Observe `Retry-After`.
 
+On the First Call MCP server, `preview_invoice` accepts the same one-invoice arguments. Treat an `unresolved` result as missing evidence, wait `retryAfterSeconds` and never authorize a payment. Only the public HTTP report supports batches.
+
 For 2 to 8 entries see the unsigned quote in README.md. A full report costs 0.05 native USDC on Base per batch. Return the count, input digest and price. Stop at the quote. Never sign or pay. Flag repeated hashes and ambiguous matches for review. Check earlier batches separately before crediting anything. A transfer alone cannot establish a sale.

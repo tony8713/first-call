@@ -250,6 +250,8 @@ All listed tools are free and read-only. For clients with a different configurat
 2. Call `preview_x402_usdc` with a case's `input` object. For `base.second-mint` the price is `0.05`, the selected index is `1` and `spendingAuthorized` is false.
 3. To check another public quote, use the [request format](#request-format) below. Take the network and spending limit from the buyer. If you supply both a header and a body, keep them from the same response.
 
+If `tools/list` includes `preview_invoice`, pass the [one-invoice example](#match-invoices-on-base) as arguments. The host may send the public transaction hash to PublicNode. Read `structuredContent.items[0].outcome`, `block` and `logIndex`. Treat `unresolved` as missing evidence and wait `retryAfterSeconds` before retrying. The MCP tool only accepts one invoice and has no paid path.
+
 If `tools/list` includes `preview_paired`, pass the [two logs](#compare-two-ai-releases) directly as `before`, `after` and optionally `gate`. Check `coverage`, `excluded`, `groups` and `gate` in the structured result.
 
 If `tools/list` includes `preview_discovery`, pass one public OpenAPI 3.0 or 3.1 document as `document`. For example, keep only `/news` in the [sample input](https://first-call-api-tony.worker.beacon.host/v1/discovery-report/sample) and pass the edited `input` object. Read `structuredContent.routes[0].priceHint`, `protocols`, `authHint` and `fixes`. The independent model predicts discovery hints without checking a live service. Remove credentials and private examples first.

@@ -94,6 +94,53 @@ const paired = {
   },
   annotations
 }
+const hex = size => ({ type: 'string', pattern: '^0x(?!0{' + size + '}$)[0-9a-f]{' + size + '}$' })
+const invoice = {
+  name: 'preview_invoice',
+  title: 'Check one public Base USDC receipt free',
+  description: 'Compare one invoice with finalized Base USDC transfers. Uses an external network. Public transaction hashes may go to PublicNode. Use synthetic IDs. No private data, keys, signatures or payment. A match does not prove revenue.',
+  inputSchema: {
+    type: 'object', additionalProperties: false, required: ['recipient', 'invoices'],
+    properties: {
+      recipient: hex(40),
+      invoices: { type: 'array', minItems: 1, maxItems: 1, items: {
+        type: 'object', additionalProperties: false, required: ['id', 'tx', 'amountUsdc'],
+        properties: {
+          id: { type: 'string', pattern: '^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$' },
+          tx: hex(64), from: hex(40),
+          amountUsdc: { type: 'string', pattern: '^(?!0([.]0+)?$)(0|[1-9][0-9]{0,11})([.][0-9]{1,6})?$' }
+        }
+      } }
+    }
+  },
+  annotations: { ...annotations, openWorldHint: true }
+}
+
+async function previewInvoice(args, check) {
+  const unresolved = {
+    status: 'unresolved', detail: 'Finalized evidence unavailable. Wait 60 seconds before retrying.',
+    retryAfterSeconds: 60, spendingAuthorized: false
+  }
+  try {
+    const response = await check(args)
+    if (response.status >= 400 && response.status < 500 && response.status !== 429) {
+      return noSpend('Provide a public recipient and exactly one invoice with a synthetic ID.')
+    }
+    if (response.status !== 200) return unresolved
+    const report = await response.json()
+    if (report.schema !== 'first-call/invoices-v1' || report.spendingAuthorized !== false ||
+        report.count !== 1 || report.items?.length !== 1 || report.recipient !== args.recipient ||
+        report.items[0].tx !== args.invoices[0].tx || report.items[0].id !== args.invoices[0].id) return unresolved
+    const guide = domain + '/v1/invoice-report/info'
+    return {
+      ...report, evidence: response.headers.get('X-First-Call-Evidence'), guide, quoteTerms: guide,
+      note: 'A transfer alone does not prove a sale or revenue.'
+    }
+  } catch {
+    return unresolved
+  }
+}
+
 const tools = [
   {
     name: 'preview_x402_usdc',
@@ -204,17 +251,22 @@ function headerName(raw) {
   }
 }
 
-export async function mcp(request, readBody, analyze, compare) {
+export async function mcp(request, readBody, analyze, compare, checkInvoice) {
+  const receipts = typeof checkInvoice === 'function'
+  const serverInfo = receipts ? { ...identity, version: '1.1.0' } : identity
   const enabled = typeof analyze === 'function'
   const pairing = typeof compare === 'function'
   const available = [...tools]
   if (enabled) available.push(discovery)
   if (pairing) available.push(paired)
-  const guidance = pairing
-    ? 'Use only public data, including public eval logs. No secrets or signatures. Results never authorize spending or releases.'
-    : enabled
-      ? 'Use public price data and public single-operation OpenAPI documents only. No secrets or signatures. Results never authorize spending.'
-      : instructions
+  if (receipts) available.push(invoice)
+  const guidance = receipts
+    ? 'Public data only. Public receipt hashes may go to PublicNode. No secrets, keys, signatures or payment. Results never authorize spending or releases.'
+    : pairing
+      ? 'Use only public data, including public eval logs. No secrets or signatures. Results never authorize spending or releases.'
+      : enabled
+        ? 'Use public price data and public single-operation OpenAPI documents only. No secrets or signatures. Results never authorize spending.'
+        : instructions
   const headers = { 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer' }
   const path = new URL(request.url).pathname
   const isRpc = path === '/mcp'
@@ -229,10 +281,11 @@ export async function mcp(request, readBody, analyze, compare) {
   if (!isRpc) {
     const summary = description +
       (enabled ? ' Check agent visibility for one public OpenAPI operation.' : '') +
-      (pairing ? ' Compare paired AI eval logs for free.' : '')
+      (pairing ? ' Compare paired AI eval logs for free.' : '') +
+      (receipts ? ' Check one public Base USDC receipt free via PublicNode.' : '')
     const [entry, api] = catalog.entries
-    const listing = enabled || pairing ? { ...entry, description: summary, capabilities: available.map(tool => tool.name) } : entry
-    if (path === '/mcp/server-card' || path === '/.well-known/mcp/server-card.json') return reply(enabled || pairing ? { ...card, description: summary } : card, 200, 'application/mcp-server-card+json')
+    const listing = enabled || pairing || receipts ? { ...entry, description: summary, capabilities: available.map(tool => tool.name) } : entry
+    if (path === '/mcp/server-card' || path === '/.well-known/mcp/server-card.json') return reply(enabled || pairing || receipts ? { ...card, version: serverInfo.version, description: summary } : card, 200, 'application/mcp-server-card+json')
     return reply({ ...catalog, entries: [listing, api] }, 200, 'application/ai-catalog+json')
   }
   if (['Authorization', 'Payment-Signature', 'X-Payment'].some(key => request.headers.has(key))) {
@@ -275,19 +328,28 @@ export async function mcp(request, readBody, analyze, compare) {
   }
   if (!validId) return new Response(null, { status: 202, headers })
   const done = result => reply({ jsonrpc: '2.0', id, result: modern ? {
-    resultType: 'complete', ...result, _meta: { [namespace + 'serverInfo']: identity }
+    resultType: 'complete', ...result, _meta: { [namespace + 'serverInfo']: serverInfo }
   } : result })
   if (method === 'initialize' && !modern) {
     const protocolVersion = legacy.includes(params.protocolVersion) ? params.protocolVersion : legacy[0]
-    return done({ protocolVersion, capabilities, serverInfo: identity, instructions: guidance })
+    return done({ protocolVersion, capabilities, serverInfo, instructions: guidance })
   }
-  const cache = modern ? { cacheScope: 'public', ttlMs: 300000 } : {}
+  const cache = modern ? { cacheScope: 'public', ttlMs: receipts ? 0 : 300000 } : {}
   if (method === 'server/discover' && modern) return done({ supportedVersions: supported, capabilities, instructions: guidance, ...cache })
   if (method === 'ping') return done({})
   if (method === 'tools/list') return done({ tools: available, ...cache })
   if (method !== 'tools/call') return fail(-32601, 'Method not found', modern ? 404 : 200)
+  if (receipts && params.name === invoice.name &&
+      ['Proxy-Authorization', 'X-API-Key', 'Cookie', 'X-Auth-Token', 'X-Access-Token', 'Api-Key'].some(key => request.headers.has(key))) {
+    return reply(noSpend(guidance), 400)
+  }
   if (!available.some(item => item.name === params.name)) return fail(-32602, 'Unknown tool.', 200)
-  const result = runTool(params.name, Object.hasOwn(params, 'arguments') ? params.arguments : {}, analyze, compare)
+  const args = Object.hasOwn(params, 'arguments') ? params.arguments : {}
+  const result = params.name === invoice.name
+    ? object(args) && Object.keys(params).every(key => ['name', 'arguments', '_meta'].includes(key))
+      ? await previewInvoice(args, checkInvoice)
+      : noSpend('Use only public invoice arguments.')
+    : runTool(params.name, args, analyze, compare)
   return done({ content: [{ type: 'text', text: JSON.stringify(result) }],
-    structuredContent: result, isError: result.status === 'invalid' })
+    structuredContent: result, isError: result.status === 'invalid' || result.status === 'unresolved' })
 }
