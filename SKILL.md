@@ -1,6 +1,6 @@
 ---
 name: first-call
-description: Preview native USDC pricing in a public x402 v2 quote for Base or Solana. Compare a quote body with PAYMENT-REQUIRED offline or check how AgentCash reads public OpenAPI prices online. Compare two public AI evaluation logs by case ID. Never signs or pays.
+description: Preview native USDC pricing in a public x402 v2 quote for Base or Solana. Compare a quote body with PAYMENT-REQUIRED offline or check how AgentCash reads public OpenAPI prices online. Compare two public AI evaluation logs by case ID. Match public invoices against finalized Base USDC receipts. Never signs or pays.
 ---
 
 # First Call
@@ -32,3 +32,11 @@ When asked to compare two public evaluation logs and authorized to send them, us
 Read `coverage`, `excluded`, `groups`, `repeats` and `gate`. Report gained and lost IDs by group. Flag missing or unstable cases and group changes separately. Without repeat observations, stability is unknown. A passing gate never authorizes a release.
 
 For larger public logs see the [report guide](https://first-call-api-tony.worker.beacon.host/v1/paired-report/info). An unsigned POST can show counts and the 0.20 USDC Base quote. Never sign or pay as part of this skill.
+
+## Public Base invoices
+
+When asked to check receipt evidence and authorized to share public data, use the [invoice guide](https://first-call-api-tony.worker.beacon.host/v1/invoice-report/info). Never send private labels, customer information, keys or signatures. The service may share transaction hashes with PublicNode and cache results.
+
+POST `recipient` and an `invoices` array containing one public entry to `https://first-call-api-tony.worker.beacon.host/v1/invoice-preview` for free. Use lowercase Base addresses, a synthetic `id`, a lowercase transaction hash in `tx`, a positive decimal string in `amountUsdc` and optionally `from`. Report the outcome, exact matched amount, block and log index. A 503 leaves the invoice unresolved. Observe `Retry-After`.
+
+For 2 to 8 entries see the unsigned quote in README.md. A full report costs 0.05 native USDC on Base per batch. Return the count, input digest and price. Stop at the quote. Never sign or pay. Flag repeated hashes and ambiguous matches for review. Check earlier batches separately before crediting anything. A transfer alone cannot establish a sale.
