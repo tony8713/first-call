@@ -13,7 +13,9 @@ Use when asked to explain a price or compare public quote fields. The price chec
 4. Using a reviewed copy of the standalone Node.js 22.14+ command, run `node first-call.mjs check < request.json`. In the source directory the equivalent is `node cli.mjs check < request.json`. Inspect the status and whether both sources were present. Exit code 1 means a quote needs review. Exit code 2 means invalid input.
 5. Report the network, matching asset, atomic and displayed amount, limit, any discrepancy and the scope. Stop at the quote. A price preview never authorizes spending. Do not sign, buy, retry a payment or substitute another token.
 
-Use `node first-call.mjs sample` for a two-asset example. If asked about the optional live review, `node first-call.mjs offer` prints its terms and public request links. Confirm availability on the listing. Sending a request is separate from this local check.
+Use `node first-call.mjs sample` for a two-asset example.
+
+The manual API check pilot closed on 2 January 2027 at 06:00 UTC. Please do not submit new requests or prepay. You can still read the [three public reports](https://gist.github.com/tony8713/5780cca2fd68446b4d5a25e7b4524613). Treat `node first-call.mjs offer` as historical only. Direct existing key holders to the [status check](./README.md#archived-manual-api-checks) in their own shell. Never collect an order key.
 
 To compare checkout results offline, use `node first-call.mjs compare price-tests.json < results.json`. Use only a local fixture file and the buyer's own price preview outputs keyed by case ID. Each output contains `status`, `selectedIndex`, `amountUsdc` and `spendingAuthorized`. The eight-case sample is free. The same command accepts the full 64-case v1 file if the buyer already has it. Never pass test inputs to payment code. Return the count and any differences. A comparison never authorizes a purchase.
 

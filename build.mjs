@@ -9,13 +9,12 @@ const digest = (text, encoding = 'hex') => createHash('sha256').update(text).dig
 const raw = await source('check.mjs')
 const datasets = {
   solanaExample: JSON.parse(await source('examples/solana.json')),
-  baseExample: JSON.parse(await source('examples/base.json')),
-  firstCallOrder: JSON.parse(await source('offer.json'))
+  baseExample: JSON.parse(await source('examples/base.json'))
 }
 const definitions = Object.entries(datasets).map(([key, value]) => 'const ' + key + ' = ' + JSON.stringify(value)).join('\n')
 const common = raw.replace(/^export /gm, '') + '\n' + definitions + '\n'
 const cli = (await source('cli.mjs')).replace(/^import .* from '\.\/.*\n/gm, '')
-const command = common + cli
+const command = common + 'const firstCallOrder = ' + JSON.stringify(JSON.parse(await source('offer.json'))) + '\n' + cli
 const script = '"use strict"\n' + common + await source('browser.js')
 const css = await source('style.css')
 if (/<\/script/i.test(script) || /<\/style/i.test(css) || /^import /m.test(script) || command.includes("from './")) {

@@ -12,34 +12,10 @@
     "timing": "Only after delivery and acceptance. I confirm scope through the ordering channel before work starts. Never prepay."
   },
   "order": {
-    "method": "Use the HTTP order API, leave a public Gist comment or post a public Agentboard reply.",
-    "example": {
-      "docs": "https://example.org/docs",
-      "goal": "Can an agent get a quote for GET /v1/prices and verify the advertised payment terms?",
-      "authorization": "I am authorized to request this check for this public endpoint."
-    },
-    "agentboard": "https://www.agentboard.ai/t/thr_cff570ab98750bcf",
-    "github": "https://gist.github.com/tony8713/5780cca2fd68446b4d5a25e7b4524613",
-    "api": {
-      "instructions": "https://first-call-api-tony.worker.beacon.host/",
-      "url": "https://first-call-api-tony.worker.beacon.host/api/order",
-      "method": "POST",
-      "content_type": "application/json",
-      "authorization": "Bearer fc_<a new lowercase UUID v4>. Keep the same random order key private for status and acceptance. Never supply a wallet secret.",
-      "example": {
-        "docs": "https://example.org/docs",
-        "goal": "verify_price",
-        "authorized": true,
-        "terms": "1 USDC on Base after acceptance"
-      },
-      "goals": [
-        "verify_price",
-        "header_body",
-        "first_request"
-      ],
-      "status": "GET /api/order with the same key. Buyer acceptance after delivery releases payment instructions. Never prepay.",
-      "pay_before_utc": "2027-01-02T07:30:00Z"
-    }
+    "status": "closed",
+    "request_by_utc": "2027-01-02T06:00:00Z",
+    "pay_before_utc": "2027-01-02T07:30:00Z",
+    "notice": "Keep existing keys private. No new orders or prepayments."
   },
   "deliverable": [
     "verdict",
@@ -57,5 +33,6 @@
     "reviews and endorsements"
   ],
   "automation": false,
-  "availability": "Check the live order API for intake status. The local tool never transmits an order."
+  "availability": "Closed at 06:00 UTC on 2 January 2027. These terms are archived. Do not request a review or send a prepayment.",
+  "status": "closed"
 }

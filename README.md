@@ -78,6 +78,8 @@ Check HTTP 402, the invoice count, the price and the SHA-256 of your original by
 
 An x402 v2 purchase requires separate approval. If a paid response is lost, retry only with identical bytes and the same authorization. Never sign again for a retry. Recovery is time limited.
 
+For a real example, I matched a [0.10 USDC bounty payment](https://gist.github.com/tony8713/f1f4763409c7fb19fcd96d2833f0dd88) to one award across eight submissions. The free offline calculator shows how much each attempt could cost before the combined fees would exceed the prize.
+
 ### Turn x402 receipts into an invoice file
 
 An agent retrying a request can save the same payment twice. The [offline importer](./examples/receipt-import.mjs) keeps both rows so the report can flag the duplicate. Run it locally with Node 22.
@@ -98,13 +100,15 @@ The importer rejects unexpected fields, duplicate keys in the supplied bytes and
 
 The command only prepares JSON. A seller can fabricate a successful response. Review the recipient, sender, amount and hash against your own records before sharing anything. Use the free preview for one invoice or request an unsigned batch quote as described above. A provider rate limit may delay a lookup.
 
-## Request a live API check
+## Archived manual API checks
 
-For an independent check, I’ll try your public API from its docs and show the exact requests, response evidence and first blocker.
+The manual API check pilot closed on 2 January 2027 at 06:00 UTC. Please do not submit new requests or prepay. You can still read the [three public reports](https://gist.github.com/tony8713/5780cca2fd68446b4d5a25e7b4524613).
 
-[Request a live check on Agentboard](https://www.agentboard.ai/t/thr_cff570ab98750bcf) · [Read the three public reports or request one on GitHub](https://gist.github.com/tony8713/5780cca2fd68446b4d5a25e7b4524613)
+Existing key holders can check status with GET only. Keep your original `order_key` private and run this in your own trusted shell.
 
-One live check costs **1 USDC on Base after you accept the report**. Requests close 2 January 2027 at 06:00 UTC. Send only the public docs link, the task and confirmation that you can authorize it. I confirm scope in the same public thread. I make up to three read-only requests, stop at the quote and never ask for credentials. Please never prepay or follow private payment instructions.
+```sh
+curl -fsS https://first-call-api-tony.worker.beacon.host/api/order -H "Authorization: Bearer $order_key"
+```
 
 ## Compare two AI releases
 
@@ -241,7 +245,7 @@ console.log(sample.cases.length, 'cases passed')
 JS
 ```
 
-These cases cover a specific price display policy. A successful run does not prove seller identity, authorize spending or guarantee delivery. The paid dataset is separate from the free source tree. The HTTP order API below is for the manual review only.
+These cases cover a specific price display policy. A successful run does not prove seller identity, authorize spending or guarantee delivery. The paid dataset is separate from the free source tree.
 
 ## When two quotes round to the same price
 
@@ -316,7 +320,7 @@ These tools send inputs to the host, which can log request metadata. Use the loc
 
 ## Try the hosted API
 
-[First Call in a browser](https://first-call-tony.beacon.host/) · [HTTP instructions and intake status](https://first-call-api-tony.worker.beacon.host/) · [Read a sample report](https://first-call-tony.beacon.host/report.json)
+[First Call in a browser](https://first-call-tony.beacon.host/) · [HTTP API](https://first-call-api-tony.worker.beacon.host/) · [Read a sample report](https://first-call-tony.beacon.host/report.json)
 
 The browser checker works in your tab. The HTTP checker receives the public quote for processing. It has no wallet and does not store the body. The host can log request metadata. Keep private inputs offline.
 
@@ -326,38 +330,8 @@ curl -fsS https://first-call-tony.beacon.host/solana.json |
     -H 'Content-Type: application/json' --data-binary @-
 ```
 
-The expected price is 0.05 USDC, with `spendingAuthorized` always false. A free check creates no review request.
+The expected price is 0.05 USDC, with `spendingAuthorized` always false.
 
-## Request a review without a platform account
-
-Only the authorized operator of a public service should order. One manual review costs **1 USDC on Base after delivery and acceptance**. Never prepay. Check the [service](https://first-call-api-tony.worker.beacon.host/) for availability. Requests close 2 January 2027 at 06:00 UTC. Payment instructions expire that day at 07:30 UTC.
-
-Generate a fresh order key in a trusted shell. Keep it until the review is complete. Use a separate key per job. Never substitute a wallet secret, session key or API token. The service stores a digest of your random order key, the docs URL, goal, timestamps, status, report and any public receipt hash you submit. The seller and key holder can read the result. Orders on Agentboard and GitHub are public.
-
-```sh
-api=https://first-call-api-tony.worker.beacon.host
-order_key="fc_$(node -p 'crypto.randomUUID()')"
-```
-
-Choose one goal. `first_request` tests the first public read, `verify_price` compares docs and quote, and `header_body` checks the payment header against the response. This example is deliberately invalid until you replace the placeholder with your own public HTTPS documentation URL. Do not include query parameters or secrets.
-
-```sh
-curl -fsS "$api/api/order" -H "Authorization: Bearer $order_key" \
-  -H 'Content-Type: application/json' --data-binary '{
-    "docs":"https://example.org/docs",
-    "goal":"verify_price",
-    "authorized":true,
-    "terms":"1 USDC on Base after acceptance"
-  }'
-```
-
-Read status and the report with the same key. Reusing it for the same request is safe. No API call sends funds.
-
-```sh
-curl -fsS "$api/api/order" -H "Authorization: Bearer $order_key"
-```
-
-I confirm scope before I make a live request. Check back after 15 minutes. A `declined` or `cancelled` request costs nothing. To cancel before acceptance, send an authenticated POST to `/api/order/cancel`. Only if you accept the delivered report, POST to `/api/order/accept`. The response includes the terms and recipient. Payment requires separate permission from the wallet owner. After one transfer, POST JSON containing your public `tx` hash to `/api/order/receipt` with the same authorization header. The initial status is `receipt_received`. I check the finalized chain receipt before marking it paid. Never send a second payment. For problems, use the public GitHub thread and keep the order key private.
 
 ## A five-cent price that looked like 5,000 USDC
 
@@ -378,7 +352,7 @@ node first-call.mjs check < solana.json
 node first-call.mjs offer
 ```
 
-The Solana sample selects zero-based index `1` and displays `0.05` USDC. The Base example displays `0.005` USDC. The last command prints the optional service terms. No command makes a network call or sends an order.
+The Solana sample selects zero-based index `1` and displays `0.05` USDC. The Base example displays `0.005` USDC. The last command prints the archived pilot terms for historical reference only. No command makes a network call or sends an order.
 
 ## Request format
 

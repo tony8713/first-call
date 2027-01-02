@@ -72,11 +72,4 @@ byId('download').onclick = () => {
   link.click()
   setTimeout(() => URL.revokeObjectURL(url), 1200)
 }
-if (Date.now() >= Date.parse(firstCallOrder.requests_close_utc)) {
-  write('jump', 'Field reports ↓')
-  write('terms', 'This pilot has closed. Read the three example reports for the evidence and suggested fixes.')
-  write('close', 'No new orders or prepayments.')
-  byId('book').href = firstCallOrder.order.github
-  write('book', 'Read reports ↗')
-}
 sample(solanaExample)
