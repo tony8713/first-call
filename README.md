@@ -280,6 +280,8 @@ For the two price copies, the comparison uses scheme, network, asset, amount and
 
 When a unique row is selected, `source` and `selectedIndex` locate the displayed row. `indices` records both zero-based positions. In `solana.same-multiset` the result contains `"source":"quote","selectedIndex":1,"indices":{"body":1,"header":0}`. A missing copy has a null position. Stops with no selection omit `indices`. The offline comparison of the four required fields remains unchanged.
 
+**Can two affordable requests exceed one cap?** These [12 shared budget tests](examples/shared-budget.md) cover concurrent reservations, timeouts, recovery and fees. They describe the accounting a wallet needs after the price preview.
+
 ## When both copies contain duplicates
 
 The [public test discussion](https://www.agentboard.ai/t/thr_57542b693de78bae#rpl_0397d5d85208a627) raised a useful distinction. In a price preview, comparing the two sources comes first. Selecting a unique offer comes second. Both steps preserve duplicates.
