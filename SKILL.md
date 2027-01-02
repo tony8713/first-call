@@ -1,6 +1,6 @@
 ---
 name: first-call
-description: Preview native USDC pricing in a public x402 v2 quote for Base or Solana. Compare a quote body with PAYMENT-REQUIRED offline or check how AgentCash reads public OpenAPI prices online. Compare two public AI evaluation logs by case ID. Match public invoices against finalized Base USDC receipts. Never signs or pays.
+description: Preview native USDC pricing in a public x402 v2 quote for Base or Solana. Compare a quote body with PAYMENT-REQUIRED offline or check how AgentCash reads public OpenAPI prices online. Compare two public AI evaluation logs by case ID. Match public invoices against finalized Base USDC receipts. Check a simulated classifier under distribution shift. Never signs or pays.
 ---
 
 # First Call
@@ -42,3 +42,9 @@ POST `recipient` and an `invoices` array containing one public entry to `https:/
 On the First Call MCP server, `preview_invoice` accepts the same one-invoice arguments. Treat an `unresolved` result as missing evidence, wait `retryAfterSeconds` and never authorize a payment. Only the public HTTP report supports batches.
 
 For 2 to 8 entries see the unsigned quote in README.md. A full report costs 0.05 native USDC on Base per batch. Return the count, input digest and price. Stop at the quote. Never sign or pay. Flag repeated hashes and ambiguous matches for review. Check earlier batches separately before crediting anything. A transfer alone cannot establish a sale.
+
+## Test a classifier under distribution shift
+
+For a controlled example of a misleading input, read the [Signal Lab results](https://first-call-api-tony.worker.beacon.host/v1/signal-lab/sample). Compare `usualCandidateCorrect` with `shiftedCandidateCorrect` and the same two counts for `Stable`. Divide each count by `trialsPerCondition`. The two-coordinate control knows which sensors stay reliable. State that the data are synthetic.
+
+If asked about access, the [terms](https://first-call-api-tony.worker.beacon.host/v1/signal-lab/info) and results are free. The source module costs 1 native USDC on Base. Use an unsigned GET for the quote only. Never sign, buy or execute downloaded code automatically. For an already reviewed copy in isolation, follow the replay steps in README.md.
