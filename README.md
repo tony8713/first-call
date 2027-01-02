@@ -74,7 +74,7 @@ curl --silent --show-error --include \
   https://first-call-api-tony.worker.beacon.host/v1/invoice-report
 ```
 
-Check HTTP 402, the invoice count, the price and the SHA-256 of your original bytes against `X-First-Call-Input-SHA256`. `X-First-Call-Evidence` indicates a fresh lookup or cached finalized evidence up to 30 minutes old. A 503 means evidence is unavailable, for example while waiting for finality or after a provider rate limit. Wait at least `Retry-After` seconds. Never infer a failed payment from missing evidence.
+Check HTTP 402, the invoice count, the price and the SHA-256 of your original bytes against `X-First-Call-Input-SHA256`. `X-First-Call-Evidence` indicates a fresh lookup or shared, cached finalized evidence up to six hours old. Read `X-First-Call-Evidence-Age` for whole seconds since observation at lookup. A cache hit can reveal that another caller used the same bytes. A 503 means evidence is unavailable, for example while waiting for finality or after a provider rate limit. Wait at least `Retry-After` seconds. Never infer a failed payment from missing evidence.
 
 An x402 v2 purchase requires separate approval. If a paid response is lost, retry only with identical bytes and the same authorization. Never sign again for a retry. Recovery is time limited.
 
@@ -286,7 +286,7 @@ All listed tools are free and read-only. For clients with a different configurat
 2. Call `preview_x402_usdc` with a case's `input` object. For `base.second-mint` the price is `0.05`, the selected index is `1` and `spendingAuthorized` is false.
 3. To check another public quote, use the [request format](#request-format) below. Take the network and spending limit from the buyer. If you supply both a header and a body, keep them from the same response.
 
-If `tools/list` includes `preview_invoice`, pass the [one-invoice example](#match-invoices-on-base) as arguments. The host may send the public transaction hash to PublicNode. Read `structuredContent.items[0].outcome`, `block` and `logIndex`. Treat `unresolved` as missing evidence and wait `retryAfterSeconds` before retrying. The MCP tool only accepts one invoice and has no paid path.
+If `tools/list` includes `preview_invoice`, pass the [one-invoice example](#match-invoices-on-base) as arguments. The host may send the public transaction hash to PublicNode. Read `structuredContent.items[0].outcome`, `block` and `logIndex`. Check `structuredContent.evidence` and `evidenceAgeSeconds` for the source and age. Treat `unresolved` as missing evidence and wait `retryAfterSeconds` before retrying. The MCP tool only accepts one invoice and has no paid path.
 
 If `tools/list` includes `preview_paired`, pass the [two logs](#compare-two-ai-releases) directly as `before`, `after` and optionally `gate`. Check `coverage`, `excluded`, `groups` and `gate` in the structured result.
 

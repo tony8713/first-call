@@ -298,7 +298,7 @@ test('the optional receipt preview stays read-only and distinguishes missing evi
     schema: 'first-call/invoices-v1', recipient, count: 1, matchedUsdc: '0.050000',
     items: [{ id: invoice.id, tx: invoice.tx, outcome: 'matched' }], spendingAuthorized: false
   }
-  let next = () => Response.json(data, { headers: { 'X-First-Call-Evidence': 'cached' } })
+  let next = () => Response.json(data, { headers: { 'X-First-Call-Evidence': 'cached', 'X-First-Call-Evidence-Age': '1840' } })
   let calls = 0
   const service = createService(undefined, undefined, (args, bindings) => {
     assert.deepEqual(args, params.arguments)
@@ -319,6 +319,7 @@ test('the optional receipt preview stays read-only and distinguishes missing evi
     const reply = (await rpc('tools/call', params, options)).result
     assert.equal(reply.isError, false)
     assert.equal(reply.structuredContent.evidence, 'cached')
+    assert.equal(reply.structuredContent.evidenceAgeSeconds, 1840)
     assert.equal(reply.structuredContent.matchedUsdc, data.matchedUsdc)
     assert.equal(reply.structuredContent.spendingAuthorized, false)
     const invalid = await rpc('tools/call', params, { ...options, extra: { 'X-API-Key': 'private' }, status: 400 })

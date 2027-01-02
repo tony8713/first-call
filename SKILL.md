@@ -35,7 +35,7 @@ For larger public logs see the [report guide](https://first-call-api-tony.worker
 
 ## Public Base invoices
 
-When asked to check receipt evidence and authorized to share public data, use the [invoice guide](https://first-call-api-tony.worker.beacon.host/v1/invoice-report/info). Never send private labels, customer information, keys or signatures. The service may share transaction hashes with PublicNode and cache results.
+When asked to check receipt evidence and authorized to share public data, use the [invoice guide](https://first-call-api-tony.worker.beacon.host/v1/invoice-report/info). Never send private labels, customer information, keys or signatures. The service may share transaction hashes with PublicNode. Identical inputs may reuse shared, finalized evidence up to six hours old. A cache hit may reveal prior use. Read the X-First-Call-Evidence and X-First-Call-Evidence-Age headers or the evidence and evidenceAgeSeconds fields in MCP.
 
 POST `recipient` and an `invoices` array containing one public entry to `https://first-call-api-tony.worker.beacon.host/v1/invoice-preview` for free. Use lowercase Base addresses, a synthetic `id`, a lowercase transaction hash in `tx`, a positive decimal string in `amountUsdc` and optionally `from`. Report the outcome, exact matched amount, block and log index. A 503 leaves the invoice unresolved. Observe `Retry-After`.
 

@@ -98,7 +98,7 @@ const hex = size => ({ type: 'string', pattern: '^0x(?!0{' + size + '}$)[0-9a-f]
 const invoice = {
   name: 'preview_invoice',
   title: 'Check one public Base USDC receipt free',
-  description: 'Compare one invoice with finalized Base USDC transfers. Uses an external network. Public transaction hashes may go to PublicNode. Use synthetic IDs. No private data, keys, signatures or payment. A match does not prove revenue.',
+  description: 'Compare one invoice with finalized Base USDC transfers. Uses an external network. Public transaction hashes may go to PublicNode. Use synthetic IDs. No private data, keys, signatures or payment. A match cannot prove revenue. Identical inputs can share finalized results for up to 6 hours, which may reveal prior use. Check evidenceAgeSeconds at lookup and track duplicates across batches yourself.',
   inputSchema: {
     type: 'object', additionalProperties: false, required: ['recipient', 'invoices'],
     properties: {
@@ -132,8 +132,10 @@ async function previewInvoice(args, check) {
         report.count !== 1 || report.items?.length !== 1 || report.recipient !== args.recipient ||
         report.items[0].tx !== args.invoices[0].tx || report.items[0].id !== args.invoices[0].id) return unresolved
     const guide = domain + '/v1/invoice-report/info'
+    const age = response.headers.get('X-First-Call-Evidence-Age')
     return {
       ...report, evidence: response.headers.get('X-First-Call-Evidence'), guide, quoteTerms: guide,
+      evidenceAgeSeconds: /^[0-9]{1,5}$/.test(age) && Number(age) <= 21600 ? Number(age) : null,
       note: 'A transfer alone does not prove a sale or revenue.'
     }
   } catch {
