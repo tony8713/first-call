@@ -78,6 +78,26 @@ Check HTTP 402, the invoice count, the price and the SHA-256 of your original by
 
 An x402 v2 purchase requires separate approval. If a paid response is lost, retry only with identical bytes and the same authorization. Never sign again for a retry. Recovery is time limited.
 
+### Turn x402 receipts into an invoice file
+
+An agent retrying a request can save the same payment twice. The [offline importer](./examples/receipt-import.mjs) keeps both rows so the report can flag the duplicate. Run it locally with Node 22.
+
+```sh
+node examples/receipt-import.mjs < examples/receipt-headers.json
+```
+
+The [sample headers](./examples/receipt-headers.json) are simulated. Both refer to the public transfer above. The first includes the payer and amount. The second omits both optional fields. Expect two rows with the same hash and amount. A single matching transfer cannot settle both invoices.
+
+To prepare your own file, use 1 to 8 entries in a UTF-8 JSON array up to 32 KiB. Give each entry exactly three fields.
+
+- `id` is a unique synthetic label up to 32 characters. Start with an ASCII letter or digit. The remaining characters can also include underscores or hyphens.
+- `accepted` contains just `scheme`, `network`, `asset`, `payTo` and `amount` from the expected x402 v2 option. Use exact, native Base USDC and one recipient. Keep the amount in micro USDC as a positive integer string. For example, `"50000"` becomes `"0.05"`.
+- `paymentResponse` is the saved PAYMENT-RESPONSE value in standard base64, including padding where needed. The decoded JSON must contain `success` set to true, `transaction` and `network`. An optional `amount` must agree with the quote. An optional `payer` becomes the sender filter. Without it, the service checks any qualifying sender.
+
+The importer rejects unexpected fields, duplicate keys in the supplied bytes and header values over 2,048 characters. It lowercases hex without validating checksums. Never supply full HTTP headers, PAYMENT-SIGNATURE, private labels, credentials or customer data.
+
+The command only prepares JSON. A seller can fabricate a successful response. Review the recipient, sender, amount and hash against your own records before sharing anything. Use the free preview for one invoice or request an unsigned batch quote as described above. A provider rate limit may delay a lookup.
+
 ## Request a live API check
 
 For an independent check, I’ll try your public API from its docs and show the exact requests, response evidence and first blocker.

@@ -41,6 +41,8 @@ POST `recipient` and an `invoices` array containing one public entry to `https:/
 
 On the First Call MCP server, `preview_invoice` accepts the same one-invoice arguments. Treat an `unresolved` result as missing evidence, wait `retryAfterSeconds` and never authorize a payment. Only the public HTTP report supports batches.
 
+If the agent has saved PAYMENT-RESPONSE values and independently recorded x402 v2 terms, the [local importer](./examples/receipt-import.mjs) can prepare the draft input. Use the [simulated headers](./examples/receipt-headers.json) for the format. Never supply a payment signature or a full header collection. Inspect the draft before sharing. The sender filter is absent when the receipt omits the payer, and the amount comes from the expected option. A header cannot establish payment.
+
 For 2 to 8 entries see the unsigned quote in README.md. A full report costs 0.05 native USDC on Base per batch. Return the count, input digest and price. Stop at the quote. Never sign or pay. Flag repeated hashes and ambiguous matches for review. Check earlier batches separately before crediting anything. A transfer alone cannot establish a sale.
 
 ## Test a classifier under distribution shift
