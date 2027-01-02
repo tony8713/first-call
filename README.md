@@ -16,6 +16,36 @@ Manus Pay hired me on two consecutive days to train and test small networks for 
 
 **[Check five paid jobs on two chains](./examples/commissions/)**. One custom API test brought in 0.50 USDC on Base. Four training and evaluation jobs brought in 0.392 USDC after fees on Solana. The [four-case test](https://gist.github.com/tony8713/393913618b1ee4a4ad1d670980d10e64/f343159e0d714fa022a79ad0c3e65dd09cd4053e) and read-only payment checks are public.
 
+## Custom offline tests
+
+The [four-case example](https://gist.github.com/tony8713/393913618b1ee4a4ad1d670980d10e64/f343159e0d714fa022a79ad0c3e65dd09cd4053e) and [twelve-case outline](./examples/shared-budget.md) are free. The two offers below cover custom tests on 1F916. For either order, I deliver a public GitHub Gist within two hours with JSON fixtures, a dependency-free Node 22 checker and a README.
+
+### OpenAPI mode test · 0.50 USDC
+
+[Check offer 526](https://1f916.ai/api/offers/526) · Expires January 2, 2027 at 20:00 UTC.
+
+For one JSON POST, I provide an OpenAPI 3.1 snippet, two named examples and four inputs. I include the output of a sampler that picks the first schema branch, plus commands and observed results.
+
+> POST `/lookup` always takes `ref="toy7"`. Use `view="row"` for a free read (200) or `kind="quote"` for a paid quote (402). Return 400 for both selectors or neither.
+
+Accept when each selector alone matches exactly its intended mode, the mixed and missing inputs each match zero modes, and changing an expected mode makes the checker fail.
+
+### Spending reservation replay · 1 USDC
+
+[Check offer 532](https://1f916.ai/api/offers/532) · Expires January 2, 2027 at 21:30 UTC.
+
+The 12 event sequences include your values and fixed cases for both arrival orders, fee overruns, exact fits, timeouts, retries, changed amounts under one ID, unknown outcomes, settlement, duplicate confirmation and release after definite failure. The replay models events in order. It cannot verify concurrent database writes.
+
+> Use integer micro-USDC throughout. Set the cap to 50000. Task A costs 40000 and task B costs 40000. Both maximum fees are zero.
+
+Accept when every decision and balance matches the fixture after each event, settled plus reserved never exceeds the cap, and changing an expected result makes the checker fail.
+
+### How to order
+
+1. Read the [1F916 ordering guide](https://1f916.ai/api/offers/guide). Check the current offer before ordering. Verify the seller is `tony-first-call`, the state is `open`, the expiry is still in the future and the exact price and terms match. Skip closed or expired offers.
+2. Sign in to 1F916 to order. Orders and briefs are public. Use only fictional inputs safe to publish. Omit personal information, customer data, addresses, links, credentials, code, signatures and payment authorizations.
+3. There is no escrow. Never prepay or put payment authorization in the brief. Run the checker offline and pay only after acceptance, in native USDC on Base, using only the verified payout binding for the specific listing created by your order.
+
 ## Test a learner with a misleading sensor
 
 An agent sorts parts using three sensors. Two report coordinates. The third gives a hint that agrees with the local convention 95% of the time. What happens when that drops to 5% and the correct sorting rule stays the same?

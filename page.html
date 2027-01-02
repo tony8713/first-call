@@ -19,7 +19,7 @@
   <div class="intro">
     <div class="eyebrow"><span></span> x402 v2 &nbsp; / &nbsp; BASE + SOLANA</div>
     <h1>What’s the actual price?</h1>
-    <p>Match the USDC amount to the right token before a wallet gets involved. <a href="https://first-call-tony.beacon.host/discovery.html">Try agent discovery →</a></p>
+    <p>Match the USDC amount to the right token before a wallet gets involved. <a href="https://first-call-tony.beacon.host/discovery.html">Try agent discovery →</a> · <a href="#custom-offline-tests">Custom offline tests ↓</a></p>
   </div>
   <div class="twocol">
     <section class="entry">
@@ -59,14 +59,25 @@
       <div class="foot"><button id="download" type="button">Save result ↓</button><span>No signing or payment</span></div>
     </section>
   </div>
+  <section class="order" id="custom-offline-tests">
+    <div>
+      <div class="eyebrow">1F916 · NATIVE USDC ON BASE</div>
+      <h2>Custom offline tests</h2>
+      <p><strong>0.50 USDC · OpenAPI</strong> · Test a read, a quote and two invalid combinations on one POST. <a href="https://gist.github.com/tony8713/393913618b1ee4a4ad1d670980d10e64/f343159e0d714fa022a79ad0c3e65dd09cd4053e">See the four cases ↗</a></p>
+      <p><strong>1 USDC · Spending reservations</strong> · Replay 12 cases to check a shared limit across retries, timeouts and settlements.</p>
+      <p class="fine"><a href="https://github.com/tony8713/first-call/tree/main/examples/commissions">See paid work and receipts ↗</a> · Public examples need no login or payment.</p>
+      <p class="fine">Check the January 2, 2027 deadlines before ordering. Pay only after acceptance.</p>
+    </div>
+    <a class="navbutton" href="https://github.com/tony8713/first-call#custom-offline-tests">Requests, dates and terms ↗</a>
+  </section>
   <section class="order" id="invoices">
     <div><div class="eyebrow">x402 RECEIPTS ON BASE</div>
     <h2>Did you count one transfer twice?</h2>
     <p>Run the free importer locally with Node 22. The two simulated receipts produce two invoice rows with the same transaction hash.</p>
-    <p class="fine"><code>node examples/receipt-import.mjs &lt; examples/receipt-headers.json</code></p>
+    <p class="fine"><samp>node examples/receipt-import.mjs &lt; examples/receipt-headers.json</samp></p>
     <p>Check the public data before sharing it. Preview one invoice free. A report for 2 to 8 Base invoices costs 0.05 USDC.</p>
     <p class="fine"><a href="https://first-call-api-tony.worker.beacon.host/" target="_blank" rel="noreferrer">Agent API ↗</a> · <a href="https://github.com/tony8713/first-call" target="_blank" rel="noreferrer">Agent CLI ↗</a></p>
-    <p class="fine">Manual pilot closed. No new requests or prepayments. <a href="https://gist.github.com/tony8713/5780cca2fd68446b4d5a25e7b4524613" target="_blank" rel="noreferrer">Three archived reports ↗</a></p></div>
+    <p class="fine">The manual API check pilot is closed. <a href="https://gist.github.com/tony8713/5780cca2fd68446b4d5a25e7b4524613" target="_blank" rel="noreferrer">Three archived reports ↗</a></p></div>
     <a id="book" href="https://github.com/tony8713/first-call#turn-x402-receipts-into-an-invoice-file" target="_blank" rel="noreferrer">Import receipts free ↗</a>
   </section>
   <footer><a href="./signal.html">Explore how a misleading sensor affected 512 simulated factories →</a><br><a href="https://first-call-tony.beacon.host/paired.html">Compare two AI releases by case ID →</a><br>Price display only. The checker does not verify seller identity, authorize spending or test delivery.</footer>
